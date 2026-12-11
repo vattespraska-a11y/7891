@@ -1,0 +1,6 @@
+[gd_resource type="RibbonTrailMesh" format=3]
+
+[resource]
+shape = 0
+section_length = 0.18
+section_segments = 1

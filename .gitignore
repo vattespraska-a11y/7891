@@ -1,0 +1,34 @@
+# 本地/协作运行时产物，不入库
+.agents
+.codex
+godot-gdscript.md
+.claude-session-id
+.shift/
+cc-run*.log
+codex-run*.log
+
+# Godot 缓存与构建
+.godot/
+build/
+rust_core/target/
+override.cfg
+generated/
+/tripo-out
+screenshots
+captures/
+incoming/
+backups/
+docs/ref-characters*
+docs/ref-characters-v3*
+
+# 本机配置与密钥
+# .mcp.json 里写过本机绝对路径（/home/<user>/tools/...），换机器就失效，
+# 也暴露本地用户名。用 .mcp.example.json 作模板，复制成 .mcp.json 后填自己的路径。
+.mcp.json
+.env
+*.keystore
+*.jks
+*.p12
+*.pem
+*.key
+export_presets.local.cfg
