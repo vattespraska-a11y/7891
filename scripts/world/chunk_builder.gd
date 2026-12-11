@@ -38,7 +38,6 @@ var _bamboo_leaf: ArrayMesh
 var _bamboo_stalk_mat: StandardMaterial3D
 var _bamboo_leaf_mat: ShaderMaterial
 var _pine_mat: ShaderMaterial
-var _pine_canopy_mesh: ArrayMesh
 var _flower_mat: ShaderMaterial
 var _bush_mesh: ArrayMesh
 var _clump_mesh: ArrayMesh
@@ -108,7 +107,6 @@ func _make_shared() -> void:
 	_pine_mat.set_shader_parameter("base_tint", Color("#475c3e"))
 	_pine_mat.set_shader_parameter("wind_strength", 0.045)
 	_pine_mat.set_shader_parameter("height_scale", 1.5)
-	_pine_canopy_mesh = _make_canopy_mesh()
 
 	_flower_mat = ShaderMaterial.new()
 	_flower_mat.shader = wind_shader
@@ -131,30 +129,19 @@ func _unshaded_vertex_color(color: Color, alpha: float = 1.0) -> StandardMateria
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	return m
 
-func _make_noise_texture() -> ImageTexture:
-	var size := 128
-	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
-	for y in size:
-		for x in size:
-			var n := (
-				sin(float(x) * 0.71 + float(y) * 0.37)
-				+ sin(float(x) * 0.19 - float(y) * 0.53) * 0.6
-				+ sin(float(x + y) * 0.07) * 0.5
-				+ sin(float(x * 3 + y) * 0.91) * 0.25
-			) / 2.35
-			var v := 0.94 + n * 0.045
-			if (x * 37 + y * 19) % 211 == 0:
-				v -= 0.07
-			if (x * 13 - y * 29) % 307 == 0:
-				v += 0.05
-			img.set_pixel(x, y, Color(v, v, v * 0.98, 1.0))
-	return ImageTexture.create_from_image(img)
-
 # ------------------------------------------------------------------ 地形
 
-func height_at(wx: float, wz: float, region: Dictionary) -> float:
-	var h := 0.18 * sin(wx * 0.043) + 0.14 * cos(wz * 0.051) + 0.07 * sin((wx + wz) * 0.11)
+const FEATURE_TO_RUST_ID := {
+	"village": 1, "farmland": 2, "bamboo": 3, "brook": 4,
+	"mountain_road": 5, "gate": 6, "cliff": 7, "shrine": 8,
+}
+
+func height_at(wx: float, wz: float, region: Dictionary, precomputed_road_d: float = -1.0) -> float:
 	var feature := str(region.get("feature", ""))
+	if world != null and world.get("rust_kernel") != null:
+		var fid: int = int(FEATURE_TO_RUST_ID.get(feature, 0))
+		return float(world.rust_kernel.call("height_at", wx, wz, fid))
+	var h := 0.18 * sin(wx * 0.043) + 0.14 * cos(wz * 0.051) + 0.07 * sin((wx + wz) * 0.11)
 	if feature == "brook":
 		var d := _segment_distance(wx, wz, Vector2(-112.0, -54.0), Vector2(-68.0, -8.0))
 		h -= 0.62 * (1.0 - smoothstep(3.0, 7.5, d))
@@ -172,7 +159,7 @@ func height_at(wx: float, wz: float, region: Dictionary) -> float:
 					var t := 1.0 - smoothstep(4.0, 9.0, d)
 					h = lerpf(h, 0.16, t * 0.85)
 	# 土路/石阶压平；道路是区块间连通的主干。
-	var road_d := float(world.call("road_distance", wx, wz))
+	var road_d := precomputed_road_d if precomputed_road_d >= 0.0 else float(world.call("road_distance", wx, wz))
 	var rt := 1.0 - smoothstep(1.8, 3.4, road_d)
 	h = lerpf(h, 0.14, rt * 0.92)
 	return h
@@ -196,10 +183,12 @@ func build(region: Dictionary, chunk: Vector2i) -> Node3D:
 	_build_decor(root, region, center)
 	_build_region_props(root, region, center)
 	_batch_static_meshes(root)
-	# 雾在 58m 结束；90m 外的区块几何剔除，省掉远景静态批与地表 MultiMesh。
-	# visibility_range_* 属于 GeometryInstance3D，不能设在 Node3D 根上。
+	# 雾在 58m 结束；仅对未设置专属剔除距离的几何体应用 90m 默认上限，
+	# 保留地表 MultiMesh 各自设定的 30m~48m 剔除距离，避免近景杂草/落叶超距渲染。
 	for node: Node in root.find_children("*", "GeometryInstance3D", true, false):
-		(node as GeometryInstance3D).visibility_range_end = 90.0
+		var gi := node as GeometryInstance3D
+		if gi.visibility_range_end <= 0.0:
+			gi.visibility_range_end = 90.0
 	return root
 
 ## 静态建筑/道具按“材质 + 投影状态”合并，减少 draw call。
@@ -261,22 +250,42 @@ func _build_terrain(root: Node3D, region: Dictionary, center: Vector2) -> void:
 	var step := CHUNK_SIZE / float(GRID)
 	var verts := GRID + 1
 	var feature := str(region.get("feature", ""))
+	var is_plaza := feature == "village" or feature == "gate"
+	var plaza_c := Vector2(-30.0, 30.0) if feature == "village" else Vector2(30.0, 30.0)
+	# 整块地形只解析一次调色板，省掉每顶点 7 次 hex 字符串解析（9583 -> 7）
+	var p: Dictionary = region.get("palette", {})
+	var pal := {
+		"grass_a": Color(str(p.get("grassA", "#5f6c3c"))).darkened(0.08),
+		"grass_b": Color(str(p.get("grassB", "#7d844e"))).darkened(0.05),
+		"grass_c": Color(str(p.get("grassC", "#4a5430"))).darkened(0.10),
+		"dirt_a": Color(str(p.get("dirtA", "#a8916e"))),
+		"dirt_a_dark": Color(str(p.get("dirtA", "#a8916e"))).darkened(0.06),
+		"dirt_b": Color(str(p.get("dirtB", "#c2ad8a"))),
+		"stone": Color(str(p.get("stone", "#8b8377"))),
+		"moss": Color(str(p.get("moss", "#5a6a3c"))),
+	}
+	var hm_data := PackedFloat32Array()
+	hm_data.resize(verts * verts)
+	var rust_k: Object = world.get("rust_kernel") if world != null else null
+	var fid: int = int(FEATURE_TO_RUST_ID.get(feature, 0))
 	for iz in verts:
+		var lz := -CHUNK_SIZE * 0.5 + float(iz) * step
+		var wz := center.y + lz
+		var row_off := iz * verts
 		for ix in verts:
 			var lx := -CHUNK_SIZE * 0.5 + float(ix) * step
-			var lz := -CHUNK_SIZE * 0.5 + float(iz) * step
 			var wx := center.x + lx
-			var wz := center.y + lz
-			var h := height_at(wx, wz, region)
-			var road_d := float(world.call("road_distance", wx, wz))
+			# 每顶点仅算 1 次 road_distance（此前重复算 4 次）
+			var road_d := float(rust_k.call("road_distance", wx, wz)) if rust_k != null else float(world.call("road_distance", wx, wz))
+			var h := float(rust_k.call("height_at", wx, wz, fid)) if rust_k != null else height_at(wx, wz, region, road_d)
+			hm_data[row_off + ix] = h
 			var road_w := 1.0 - smoothstep(1.5, 2.9, road_d)
 			var stone_w := 0.0
-			if feature in ["village", "gate"]:
-				var plaza_c := Vector2(-30.0, 30.0) if feature == "village" else Vector2(30.0, 30.0)
+			if is_plaza:
 				stone_w = (1.0 - smoothstep(4.5, 9.5, Vector2(wx, wz).distance_to(plaza_c))) * 0.85
 			elif feature == "mountain_road":
 				stone_w = road_w * 0.72
-			st.set_color(_terrain_color(wx, wz, h, region))
+			st.set_color(_terrain_color_fast(wx, wz, feature, road_d, road_w, is_plaza, plaza_c, pal))
 			st.set_uv(Vector2(wx * 0.24, wz * 0.24))
 			st.set_uv2(Vector2(road_w, stone_w))
 			st.add_vertex(Vector3(lx, h, lz))
@@ -302,28 +311,31 @@ func _build_terrain(root: Node3D, region: Dictionary, center: Vector2) -> void:
 	body.collision_layer = 1
 	body.collision_mask = 0
 	var shape := CollisionShape3D.new()
-	var tri := mesh.create_trimesh_shape() as ConcavePolygonShape3D
-	# 双面碰撞：高度场从上方/下方都能站住，避免绕序导致穿地。
-	tri.backface_collision = true
-	shape.shape = tri
+	# 使用 HeightMapShape3D 替代 create_trimesh_shape（构建更快且物理内存更低）
+	var hm := HeightMapShape3D.new()
+	hm.map_width = verts
+	hm.map_depth = verts
+	hm.map_data = hm_data
+	shape.shape = hm
+	shape.scale = Vector3(step, 1.0, step)
 	body.add_child(shape)
 	root.add_child(body)
 
-func _terrain_color(wx: float, wz: float, _h: float, region: Dictionary) -> Color:
-	var p: Dictionary = region.get("palette", {})
-	var grass_a := Color(str(p.get("grassA", "#5f6c3c"))).darkened(0.08)
-	var grass_b := Color(str(p.get("grassB", "#7d844e"))).darkened(0.05)
-	var grass_c := Color(str(p.get("grassC", "#4a5430"))).darkened(0.10)
-	var dirt_a := Color(str(p.get("dirtA", "#a8916e")))
-	var dirt_b := Color(str(p.get("dirtB", "#c2ad8a")))
-	var stone := Color(str(p.get("stone", "#8b8377")))
-	var moss := Color(str(p.get("moss", "#5a6a3c")))
+func _terrain_color_fast(wx: float, wz: float, feature: String, road_d: float, road_w: float,
+		is_plaza: bool, plaza_c: Vector2, pal: Dictionary) -> Color:
+	var grass_a: Color = pal["grass_a"]
+	var grass_b: Color = pal["grass_b"]
+	var grass_c: Color = pal["grass_c"]
+	var dirt_a: Color = pal["dirt_a"]
+	var dirt_a_dark: Color = pal["dirt_a_dark"]
+	var dirt_b: Color = pal["dirt_b"]
+	var stone: Color = pal["stone"]
+	var moss: Color = pal["moss"]
 	var n1 := 0.5 + 0.5 * sin(wx * 0.31 + wz * 0.17) * cos(wx * 0.07 - wz * 0.23)
 	var n2 := 0.5 + 0.5 * sin(wx * 0.83 - wz * 0.61 + 1.7)
 	var col := grass_a.lerp(grass_b, n1).lerp(grass_c, n2 * 0.48)
 	var patch := 0.5 + 0.5 * sin(wx * 0.19 + 0.7) * sin(wz * 0.16 - 1.1)
 	col = col.lerp(grass_c, patch * 0.28)
-	var feature := str(region.get("feature", ""))
 	if feature == "farmland":
 		var furrow := 0.5 + 0.5 * sin(wz * 0.95 + sin(wx * 0.06) * 1.6)
 		col = col.lerp(dirt_a, furrow * 0.34)
@@ -337,19 +349,15 @@ func _terrain_color(wx: float, wz: float, _h: float, region: Dictionary) -> Colo
 		col = col.lerp(stone, smoothstep(99.0, 111.0, wx) * 0.62)
 	elif feature == "shrine":
 		col = col.lerp(moss, n2 * 0.26)
-	# 土路颜色
-	var road := 1.0 - smoothstep(1.5, 2.9, float(world.call("road_distance", wx, wz)))
-	var dirt := dirt_a.darkened(0.06).lerp(dirt_b, n2)
-	col = col.lerp(dirt, road * 0.98)
-	# 路缘压暗，让土路从草地里“读”出来。
-	var edge := (1.0 - smoothstep(2.6, 3.6, absf(float(world.call("road_distance", wx, wz)) - 2.8))) * 0.18
+	var dirt := dirt_a_dark.lerp(dirt_b, n2)
+	col = col.lerp(dirt, road_w * 0.98)
+	var edge := (1.0 - smoothstep(2.6, 3.6, absf(road_d - 2.8))) * 0.18
 	col = col.darkened(edge)
-	if feature in ["village", "gate"]:
-		var plaza := 1.0 - smoothstep(4.0, 9.0, Vector2(wx, wz).distance_to(Vector2(-30.0, 30.0) if feature == "village" else Vector2(30.0, 30.0)))
+	if is_plaza:
+		var plaza := 1.0 - smoothstep(4.0, 9.0, Vector2(wx, wz).distance_to(plaza_c))
 		col = col.lerp(dirt, plaza * 0.55)
 	elif feature == "mountain_road":
-		col = col.lerp(stone, road * 0.38)
-	# 细碎明暗，避免整片纯色
+		col = col.lerp(stone, road_w * 0.38)
 	var v := 0.86 + 0.28 * (0.5 + 0.5 * sin(wx * 1.93 + wz * 2.71))
 	col = col.lightened(maxf(0.0, v - 1.0) * 0.7).darkened(maxf(0.0, 1.0 - v) * 0.7)
 	return col

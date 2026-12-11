@@ -159,6 +159,9 @@ func download_slot(slot: int) -> void:
 		return
 	var pid := get_player_id()
 	var res := await _request(HTTPClient.METHOD_GET, "/save/%s/%d" % [pid, slot], "", true)
+	if GameState.in_battle:
+		download_completed.emit(slot, {"ok": false, "error": "已进入战斗，已取消覆盖本地存档"})
+		return
 	if not bool(res.get("ok", false)):
 		download_completed.emit(slot, res)
 		return
@@ -238,8 +241,14 @@ func _single_request(base_url: String, method: int, path: String, body: String, 
 		return {"ok": false, "network_error": true, "error": _describe_http_result(result), "url": base_url}
 
 	var text := raw_body.get_string_from_utf8()
-	var parsed: Variant = JSON.parse_string(text) if text != "" else {}
-	var obj: Dictionary = parsed if typeof(parsed) == TYPE_DICTIONARY else {}
+	var json_ok := true
+	var obj: Dictionary = {}
+	if text != "":
+		var parser := JSON.new()
+		if parser.parse(text) == OK and typeof(parser.data) == TYPE_DICTIONARY:
+			obj = parser.data as Dictionary
+		else:
+			json_ok = false
 
 	if code == 401:
 		return {"ok": false, "code": code, "error": "云端密钥校验失败（401）", "url": base_url}
@@ -250,7 +259,7 @@ func _single_request(base_url: String, method: int, path: String, body: String, 
 	if code < 200 or code >= 300:
 		var msg := str(obj.get("error", "请求失败（HTTP %d）" % code))
 		return {"ok": false, "code": code, "error": msg, "url": base_url}
-	if obj.is_empty() and text != "":
+	if not json_ok:
 		return {"ok": false, "code": code, "error": "云端响应不是有效 JSON", "url": base_url}
 
 	obj["url"] = base_url

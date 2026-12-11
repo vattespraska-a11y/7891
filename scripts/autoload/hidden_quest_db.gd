@@ -158,13 +158,16 @@ func pick(npc_identity: String, ctx: Dictionary) -> Dictionary:
 	return {}
 
 func _already_written(record: Dictionary, flags: Variant) -> bool:
-	var set_flags: Variant = record.get("setFlags", {})
-	if typeof(set_flags) != TYPE_DICTIONARY or typeof(flags) != TYPE_DICTIONARY:
+	if typeof(flags) != TYPE_DICTIONARY:
 		return false
-	for key: String in set_flags:
-		if (flags as Dictionary).get(key, false) == true:
-			return true
-	return false
+	var filtered := record_flags(record)
+	if filtered.is_empty():
+		return false
+	var fd := flags as Dictionary
+	for key: String in filtered:
+		if not fd.has(key) or bool(fd[key]) != bool(filtered[key]):
+			return false
+	return true
 
 func record_flags(record: Dictionary) -> Dictionary:
 	var out := {}

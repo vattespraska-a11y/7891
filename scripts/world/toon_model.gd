@@ -147,7 +147,9 @@ static func make_textured(tex: Texture2D, tint: float, fill: Color,
 		open_mesh: bool = true, normal_scale: float = 1.0) -> ShaderMaterial:
 	var albedo := Color(tint, tint, tint, 1.0) * tint_color
 	var toon := ShaderMaterial.new()
-	toon.shader = load("res://shaders/toon_char_front.gdshader") as Shader
+	if _shader_front == null:
+		_shader_front = load("res://shaders/toon_char_front.gdshader") as Shader
+	toon.shader = _shader_front
 	toon.set_shader_parameter("albedo_tex", tex)
 	toon.set_shader_parameter("albedo_tint", albedo)
 	toon.set_shader_parameter("albedo_gain", gain)
@@ -166,7 +168,9 @@ static func make_textured(tex: Texture2D, tint: float, fill: Color,
 	var hull := _make_hull()
 	if open_mesh:
 		var back := ShaderMaterial.new()
-		back.shader = load("res://shaders/toon_char.gdshader") as Shader
+		if _shader_back == null:
+			_shader_back = load("res://shaders/toon_char.gdshader") as Shader
+		back.shader = _shader_back
 		back.set_shader_parameter("albedo_tex", tex)
 		back.set_shader_parameter("albedo_tint", albedo)
 		back.set_shader_parameter("albedo_gain", gain)
@@ -179,14 +183,22 @@ static func make_textured(tex: Texture2D, tint: float, fill: Color,
 		toon.next_pass = hull
 	return toon
 
+static var _shader_front: Shader = null
+static var _shader_back: Shader = null
+static var _shader_vcol: Shader = null
+static var _shader_vcol_back: Shader = null
+static var _shared_hull: ShaderMaterial = null
+
 static func _make_hull() -> ShaderMaterial:
-	var hull := ShaderMaterial.new()
-	hull.shader = load("res://shaders/ink_hull.gdshader") as Shader
-	hull.set_shader_parameter("grow", OUTLINE_GROW)
-	hull.set_shader_parameter("depth_bias", OUTLINE_DEPTH_BIAS)
-	hull.set_shader_parameter("dist_scale", OUTLINE_DIST_SCALE)
-	hull.set_shader_parameter("min_distance", OUTLINE_MIN_DISTANCE)
-	return hull
+	if _shared_hull == null:
+		var hull := ShaderMaterial.new()
+		hull.shader = load("res://shaders/ink_hull.gdshader") as Shader
+		hull.set_shader_parameter("grow", OUTLINE_GROW)
+		hull.set_shader_parameter("depth_bias", OUTLINE_DEPTH_BIAS)
+		hull.set_shader_parameter("dist_scale", OUTLINE_DIST_SCALE)
+		hull.set_shader_parameter("min_distance", OUTLINE_MIN_DISTANCE)
+		_shared_hull = hull
+	return _shared_hull
 
 static var _white_tex_cache: Texture2D
 
@@ -207,7 +219,9 @@ static func make_vcol(tex: Texture2D, tint: float, fill: Color,
 		normal_scale: float = 1.0) -> ShaderMaterial:
 	var albedo := Color(tint, tint, tint, 1.0) * tint_color
 	var toon := ShaderMaterial.new()
-	toon.shader = load("res://shaders/toon_char_vcol.gdshader") as Shader
+	if _shader_vcol == null:
+		_shader_vcol = load("res://shaders/toon_char_vcol.gdshader") as Shader
+	toon.shader = _shader_vcol
 	toon.set_shader_parameter("albedo_tex", tex if tex != null else _white_texture())
 	toon.set_shader_parameter("albedo_tint", albedo)
 	toon.set_shader_parameter("albedo_gain", gain)
@@ -226,7 +240,9 @@ static func make_vcol(tex: Texture2D, tint: float, fill: Color,
 	var hull := _make_hull()
 	if open_mesh:
 		var back := ShaderMaterial.new()
-		back.shader = load("res://shaders/toon_char_vcol_back.gdshader") as Shader
+		if _shader_vcol_back == null:
+			_shader_vcol_back = load("res://shaders/toon_char_vcol_back.gdshader") as Shader
+		back.shader = _shader_vcol_back
 		back.set_shader_parameter("albedo_tex", tex if tex != null else _white_texture())
 		back.set_shader_parameter("albedo_tint", albedo)
 		back.set_shader_parameter("albedo_gain", gain)

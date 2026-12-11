@@ -94,19 +94,20 @@ impl ShanheCombatEngine {
         &self,
         atk: i32,
         def: i32,
-        multiplier: f32,
+        multiplier: f64,
         guarding: bool,
         broken: bool,
     ) -> i32 {
-        let base = ((atk as f32) * multiplier - (def as f32)).round() as i32;
+        // 使用 f64 与 GDScript roundi(float(atk) * mult) - def 逐点一致，避免 f32 舍入分歧
+        let base = ((atk as f64) * multiplier).round() as i32 - def;
         let clamped = base.max(1);
         let after_break = if broken {
-            ((clamped as f32) * 1.5_f32).round() as i32
+            ((clamped as f64) * 1.5_f64).round() as i32
         } else {
             clamped
         };
         if guarding {
-            ((after_break as f32) * 0.5_f32).floor() as i32
+            ((after_break as f64) * 0.5_f64).floor() as i32
         } else {
             after_break
         }

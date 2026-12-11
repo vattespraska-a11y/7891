@@ -204,22 +204,28 @@ func _fallback_model() -> Node3D:
 	root.add_child(mi)
 	return root
 
+static var _shared_shadow_quad: QuadMesh = null
+static var _shared_shadow_mat: StandardMaterial3D = null
+
 func _build_shadow() -> void:
+	if _shared_shadow_quad == null:
+		_shared_shadow_quad = QuadMesh.new()
+		_shared_shadow_quad.size = BLOB_SIZE
+	if _shared_shadow_mat == null:
+		var mat := StandardMaterial3D.new()
+		mat.albedo_texture = BlobShadow.texture()
+		mat.albedo_color = Color(0.07, 0.086, 0.118, 0.52)
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		_shared_shadow_mat = mat
 	shadow = MeshInstance3D.new()
 	shadow.name = "BlobShadow"
-	var quad := QuadMesh.new()
-	quad.size = BLOB_SIZE
-	shadow.mesh = quad
+	shadow.mesh = _shared_shadow_quad
 	shadow.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
 	shadow.position = Vector3(0.0, 0.018, 0.0)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = BlobShadow.texture()
-	mat.albedo_color = Color(0.07, 0.086, 0.118, 0.52)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	shadow.material_override = mat
+	shadow.material_override = _shared_shadow_mat
 	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(shadow)
 

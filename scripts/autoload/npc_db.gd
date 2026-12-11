@@ -13,6 +13,8 @@ var personalities: Dictionary = {}
 var portrait_fallbacks: Dictionary = {}
 var regions: Array[Dictionary] = []
 var load_error := ""
+var _region_by_id: Dictionary = {}
+var _identity_by_id: Dictionary = {}
 
 func _ready() -> void:
 	reload()
@@ -25,6 +27,8 @@ func reload() -> bool:
 	personalities = {}
 	portrait_fallbacks = {}
 	regions = []
+	_region_by_id = {}
+	_identity_by_id = {}
 	load_error = ""
 	if not _load_json(DATA_PATH, "npcs"):
 		return false
@@ -35,7 +39,9 @@ func reload() -> bool:
 		return false
 	for entry: Variant in data.get("identities", []):
 		if typeof(entry) == TYPE_DICTIONARY:
-			identities.append(entry)
+			var id_d := entry as Dictionary
+			identities.append(id_d)
+			_identity_by_id[str(id_d.get("id", ""))] = id_d
 	if identities.size() < 3:
 		load_error = "need >= 3 identities"
 		return false
@@ -50,7 +56,9 @@ func reload() -> bool:
 		return false
 	for entry: Variant in data_regions.get("regions", []):
 		if typeof(entry) == TYPE_DICTIONARY:
-			regions.append(entry)
+			var r_d := entry as Dictionary
+			regions.append(r_d)
+			_region_by_id[str(r_d.get("id", ""))] = r_d
 	return true
 
 ## reload() 里复用 JSON 读取，避免两个路径各写一遍。
@@ -76,16 +84,10 @@ func _load_json(path: String, label: String) -> bool:
 	return true
 
 func identity_by_id(identity_id: String) -> Dictionary:
-	for identity: Dictionary in identities:
-		if str(identity.get("id", "")) == identity_id:
-			return identity
-	return {}
+	return _identity_by_id.get(identity_id, {})
 
 func region_by_id(region_id: String) -> Dictionary:
-	for region: Dictionary in regions:
-		if str(region.get("id", "")) == region_id:
-			return region
-	return {}
+	return _region_by_id.get(region_id, {})
 
 func personalities_count() -> int:
 	return personalities.size()

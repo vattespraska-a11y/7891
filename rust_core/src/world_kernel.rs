@@ -223,8 +223,16 @@ impl ShanheWorldKernel {
                 let h = self.height_at(wx, wz, fid);
                 h_slice[i] = h;
 
-                let fx = self.feature_at_world(wx + eps, wz, grid_slice);
-                let fz = self.feature_at_world(wx, wz + eps, grid_slice);
+                let fx = if per_cell {
+                    grid_slice[iz * w + (ix + 1).min(w - 1)]
+                } else {
+                    self.feature_at_world(wx + eps, wz, grid_slice)
+                };
+                let fz = if per_cell {
+                    grid_slice[(iz + 1).min(d - 1) * w + ix]
+                } else {
+                    self.feature_at_world(wx, wz + eps, grid_slice)
+                };
                 let hx = self.height_at(wx + eps, wz, fx);
                 let hz = self.height_at(wx, wz + eps, fz);
                 let slope = (((hx - h) / eps).hypot((hz - h) / eps)).clamp(0.0, 4.0);

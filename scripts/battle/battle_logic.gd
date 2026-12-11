@@ -387,15 +387,23 @@ func take_turn(action: String) -> Dictionary:
 		log_lines.append("%s倒下了。" % enemy_name)
 		return result
 
-	# 破防失衡期间敌方跳过本回合攻击，给玩家留出处决窗口
+	# 破防失衡期间敌方跳过本回合攻击（最多跳过 1 回合后自动恢复，防无限硬直）
 	if wuxia_depth and enemy_broken and not consumed_break and action != "execute":
 		result["enemy_stunned"] = true
+		enemy_broken = false
+		enemy_posture = 0
 		guarding = false
 		log_lines.append("%s身形失衡，一时难以还手！" % enemy_name)
 		return result
 	if consumed_break:
 		enemy_broken = false
 		enemy_posture = 0
+
+	if enemy_cycle.is_empty():
+		guarding = false
+		result["won"] = won
+		result["lost"] = lost
+		return result
 
 	var step: Variant = enemy_cycle[enemy_step % enemy_cycle.size()]
 	var eaction := str(step.get("type", "")) if typeof(step) == TYPE_DICTIONARY else ""
@@ -415,7 +423,7 @@ func take_turn(action: String) -> Dictionary:
 		# 永劫式完美振刀：敌方重击遇上沈砚守势 → 减伤至 25% + 弹反反伤 + 架势狂飙！
 		if wuxia_depth and guarding and eaction == "heavy":
 			result["parried"] = true
-			edmg = maxi(1, floori(float(edmg) * 0.5))
+			edmg = floori(float(edmg) * 0.5)
 			var counter_mult := 0.9 if martial_style == "wudang" else 0.55
 			var counter := maxi(5, roundi(float(player_attack) * counter_mult))
 			enemy_hp = maxi(1, enemy_hp - counter)

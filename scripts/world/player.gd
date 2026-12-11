@@ -137,7 +137,7 @@ func trigger_normal_attack(aim_target: Node3D = null) -> Dictionary:
 	_spawn_slash_arc(_combo_step)
 	Sfx.play(self, "slash", -5.0, 0.94 + 0.08 * float(_combo_step))
 	var bonus := (_combo_step - 1) * 3
-	var dmg := 12 + bonus
+	var dmg := compute_melee_fallback(12, _combo_step, 0, false)
 	if _rust_combat != null:
 		dmg = int(_rust_combat.compute_melee_damage(12, _combo_step, 0, false))
 	return {
@@ -147,6 +147,22 @@ func trigger_normal_attack(aim_target: Node3D = null) -> Dictionary:
 		"bonus": bonus,
 		"damage": dmg,
 	}
+
+## 与 Rust ShanheCombatEngine.compute_melee_damage 逐点一致的 GDScript 兜底公式
+func compute_melee_fallback(base_atk: int, combo_step: int, target_def: int, sword_intent_active: bool) -> int:
+	var step_mult: float = 1.0
+	match combo_step:
+		1:
+			step_mult = 1.0
+		2:
+			step_mult = 1.15
+		3:
+			step_mult = 1.40
+		_:
+			step_mult = 1.0 + 0.15 * float(clampi(combo_step - 1, 0, 3))
+	var intent_mult: float = 1.25 if sword_intent_active else 1.0
+	var scaled: int = roundi(float(maxi(1, base_atk)) * step_mult * intent_mult)
+	return maxi(1, scaled - maxi(0, target_def))
 
 func _build_crescent_mesh(r_in: float, r_out: float, a0: float, a1: float,
 		col: Color, inner_alpha: float) -> ArrayMesh:

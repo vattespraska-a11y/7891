@@ -25,6 +25,9 @@ func _init(seed_value: int = 20261121) -> void:
 
 const PBR_DIR := "res://assets/textures/pbr/"
 
+static var _cached_earth_tex: ImageTexture = null
+static var _glb_aabb_cache: Dictionary = {}
+
 func _make_materials() -> void:
 	mats["roof"] = _pbr_mat("grey_roof_tiles", Color("#6a6c70"), 0.86, 1.0, Vector2(0.7, 0.7), "roof", Color("#3b3735"))
 	mats["roof_edge"] = _plain(Color("#2a2725"), 0.86)
@@ -35,7 +38,9 @@ func _make_materials() -> void:
 	mats["plaster_old"] = _pbr_mat("beige_wall_002", Color("#afa38e"), 0.95, 0.85, Vector2(1.2, 1.2), "plaster", Color("#b8ab95"))
 	mats["stone"] = _pbr_mat("castle_wall_slates", Color("#c2bcb2"), 0.88, 1.0, Vector2(0.75, 0.75), "stone", Color("#8f8679"))
 	mats["stone_dark"] = _pbr_mat("brick_moss_001", Color("#9e9a90"), 0.90, 1.0, Vector2(0.85, 0.85), "stone", Color("#5e5850"))
-	mats["earth"] = _tex_mat(_make_tex("plaster", Color("#8f7656")), 0.98)
+	if _cached_earth_tex == null:
+		_cached_earth_tex = _make_tex("plaster", Color("#8f7656"), 32)
+	mats["earth"] = _tex_mat(_cached_earth_tex, 0.98)
 	mats["gold"] = _plain(Color("#9e834c"), 0.45, 0.65)
 	mats["jade"] = _plain(Color("#4c8270"), 0.45, 0.15)
 	mats["window"] = _plain(Color("#d8c298"), 0.75)
@@ -103,8 +108,7 @@ func _hash(x: int, y: int, salt: int) -> float:
 	n = n ^ (n >> 16)
 	return float((n & 0xffff) ^ ((n >> 16) & 0xffff)) / 65535.0
 
-func _make_tex(kind: String, base: Color) -> ImageTexture:
-	var size := 128
+func _make_tex(kind: String, base: Color, size: int = 128) -> ImageTexture:
 	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
 	for y in size:
 		for x in size:
@@ -258,26 +262,35 @@ func spawn_glb(parent: Node3D, res_path: String, pos: Vector3, yaw_deg: float = 
 	if inst == null:
 		return root
 	root.add_child(inst)
-	# 测量网格整体包围盒，自适应缩放到指定尺寸并让脚底贴齐 y=0
+	# 按资源路径缓存局部包围盒，避免每个重复道具都重新遍历全树算 AABB
+	var has_cached := _glb_aabb_cache.has(res_path)
 	var box := AABB()
 	var has_box := false
-	for node: Node in inst.find_children("*", "MeshInstance3D", true, false):
-		var mi := node as MeshInstance3D
-		if mi.mesh == null:
-			continue
-		mi.cast_shadow = (GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-			if cast_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
-		if mi.mesh != null:
-			for s in mi.mesh.get_surface_count():
-				var smat := mi.get_active_material(s)
-				if smat is BaseMaterial3D:
-					(smat as BaseMaterial3D).texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-		var b := mi.transform * mi.get_aabb()
-		if not has_box:
-			box = b
+	if has_cached:
+		var cached: Variant = _glb_aabb_cache[res_path]
+		if typeof(cached) == TYPE_AABB:
+			box = cached as AABB
 			has_box = true
-		else:
-			box = box.merge(b)
+	if not has_cached or not cast_shadows:
+		for node: Node in inst.find_children("*", "MeshInstance3D", true, false):
+			var mi := node as MeshInstance3D
+			if mi.mesh == null:
+				continue
+			mi.cast_shadow = (GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+				if cast_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+			if not has_cached:
+				for s in mi.mesh.get_surface_count():
+					var smat := mi.get_active_material(s)
+					if smat is BaseMaterial3D:
+						(smat as BaseMaterial3D).texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+				var b := mi.transform * mi.get_aabb()
+				if not has_box:
+					box = b
+					has_box = true
+				else:
+					box = box.merge(b)
+		if not has_cached:
+			_glb_aabb_cache[res_path] = box if has_box else null
 	var sc := 1.0
 	if has_box:
 		if target_height > 0.01 and box.size.y > 0.01:

@@ -131,7 +131,16 @@ func validate_save_dict(data: Dictionary) -> Dictionary:
 	return {"ok": true, "error": "", "data": data, "version": version}
 
 func _is_number(value: Variant) -> bool:
-	return typeof(value) == TYPE_INT or typeof(value) == TYPE_FLOAT
+	if typeof(value) == TYPE_INT:
+		return true
+	if typeof(value) == TYPE_FLOAT:
+		return is_finite(float(value))
+	return false
+
+func _is_int_number(value: Variant) -> bool:
+	if not _is_number(value):
+		return false
+	return float(value) == float(int(value))
 
 ## Required: flags (bool values), quests.main / quests.side. Optional: player.
 func _validate_schema(data: Dictionary) -> String:
@@ -151,7 +160,7 @@ func _validate_schema(data: Dictionary) -> String:
 	if typeof(side) != TYPE_DICTIONARY:
 		return "存档支线字段缺失或类型错误"
 	var side_schema: Variant = (side as Dictionary).get("schemaVersion", null)
-	if not _is_number(side_schema):
+	if not _is_int_number(side_schema):
 		return "存档支线 schemaVersion 类型错误"
 	if typeof((side as Dictionary).get("state", null)) != TYPE_STRING:
 		return "存档支线状态缺失或类型错误"
@@ -171,7 +180,7 @@ func _validate_schema(data: Dictionary) -> String:
 		var block: Variant = (quests as Dictionary)[ch2_side]
 		if typeof(block) != TYPE_DICTIONARY:
 			return "存档 %s 字段类型错误" % ch2_side
-		if not _is_number((block as Dictionary).get("schemaVersion", null)):
+		if not _is_int_number((block as Dictionary).get("schemaVersion", null)):
 			return "存档 %s schemaVersion 类型错误" % ch2_side
 		if typeof((block as Dictionary).get("state", null)) != TYPE_STRING:
 			return "存档 %s 状态类型错误" % ch2_side
@@ -201,10 +210,14 @@ func has_save(path: String = SAVE_PATH) -> bool:
 func has_backup(path: String = SAVE_PATH) -> bool:
 	return FileAccess.file_exists(_bak_path(path))
 
-## Restore the previous save over the live one. Returns false if there is no backup.
+## Restore the previous save over the live one. Returns false if backup is missing or invalid.
 func restore_backup(path: String = SAVE_PATH) -> bool:
 	var bak_path := _bak_path(path)
 	if not FileAccess.file_exists(bak_path):
+		return false
+	# 先校验备份完整且合法，防止损坏的 .bak 毁掉当前有效主存档
+	var bak_check := _load_one(bak_path)
+	if not bool(bak_check.get("ok", false)):
 		return false
 	if FileAccess.file_exists(path):
 		DirAccess.remove_absolute(_abs(path))

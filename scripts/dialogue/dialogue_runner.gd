@@ -80,7 +80,8 @@ func _run(dialogue: Dictionary) -> void:
 				[node_id, str(node.get("dialogue", "?")), current_dialogue_id])
 			_abort()
 			return
-		var conds: Array = node.get("conditions", [])
+		var raw_conds: Variant = node.get("conditions", [])
+		var conds: Array = raw_conds if typeof(raw_conds) == TYPE_ARRAY else []
 		if not GameState.conditions_ok(conds):
 			_abort()
 			return
@@ -98,7 +99,8 @@ func _run(dialogue: Dictionary) -> void:
 			var options: Array = []
 			for choice: Variant in node.get("choices", []):
 				if typeof(choice) == TYPE_DICTIONARY:
-					var cconds: Array = choice.get("conditions", [])
+					var raw_cconds: Variant = choice.get("conditions", [])
+					var cconds: Array = raw_cconds if typeof(raw_cconds) == TYPE_ARRAY else []
 					if GameState.conditions_ok(cconds):
 						options.append(choice)
 			if options.is_empty():
@@ -130,15 +132,19 @@ func _run(dialogue: Dictionary) -> void:
 			var res := GameState.dispatch_quest_event(str(effect.get("quest", "")), str(effect.get("event", "")))
 			if res.get("reward", false):
 				reward_count += 1
-	for effect: Dictionary in _pending_effects:
+	# 先清空运行态与面板再发出 battle_requested / finished，避免监听器重入看到脏状态
+	var committed := _pending_effects.duplicate(true)
+	var battle_ids: Array[String] = []
+	for effect: Dictionary in committed:
 		if str(effect.get("type", "")) == "startBattle":
-			battle_requested.emit(str(effect.get("battleId", "")))
+			battle_ids.append(str(effect.get("battleId", "")))
 	panel.hide_dialogue()
 	_active = false
 	current_dialogue_id = ""
-	var committed := _pending_effects.duplicate(true)
 	_pending_flags.clear()
 	_pending_effects.clear()
+	for bid: String in battle_ids:
+		battle_requested.emit(bid)
 	finished.emit(committed, false, reward_count)
 
 ## 中止本段对话。

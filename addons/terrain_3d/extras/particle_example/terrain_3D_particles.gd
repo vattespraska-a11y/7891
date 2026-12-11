@@ -115,9 +115,13 @@ extends Node3D
 var offsets: Array[Vector3]
 var last_pos: Vector3 = Vector3.ZERO
 var particle_nodes: Array[GPUParticles3D]
+var _params_dirty: bool = true
 
 
 func _ready() -> void:
+	if DisplayServer.get_name() == "headless":
+		set_physics_process(false)
+		return
 	if not terrain:
 		var parent: Node = get_parent()
 		if parent is Terrain3D:
@@ -139,7 +143,9 @@ func _physics_process(delta: float) -> void:
 				_position_grid(pos)
 				RenderingServer.material_set_param(process_material.get_rid(), "camera_position", pos )
 				last_pos = camera.global_position
-		_update_process_parameters()
+		if _params_dirty:
+			_update_process_parameters()
+			_params_dirty = false
 	else:
 		set_physics_process(false)
 
@@ -148,6 +154,7 @@ func _create_grid() -> void:
 	_destroy_grid()
 	if not terrain:
 		return
+	_params_dirty = true
 	set_physics_process(true)
 	_set_offsets()
 	var hr: Vector2 = terrain.data.get_height_range()

@@ -19,6 +19,7 @@ var entries: Array[Dictionary] = []
 var load_error := ""
 
 var _by_id: Dictionary = {}
+var _by_rarity: Dictionary = {"common": [], "rare": [], "legendary": []}
 ## id -> 过期游戏分钟。记录在地图管理器层，区块卸载不清空。
 var _used: Dictionary = {}
 ## region_id -> legendary 记录 id
@@ -34,6 +35,7 @@ func reload() -> bool:
 	data = {}
 	entries = []
 	_by_id = {}
+	_by_rarity = {"common": [], "rare": [], "legendary": []}
 	load_error = ""
 	_used.clear()
 	_legendary_active.clear()
@@ -70,6 +72,9 @@ func reload() -> bool:
 			return false
 		_by_id[id] = e
 		entries.append(e)
+		var r_key := str(e.get("rarity", ""))
+		if _by_rarity.has(r_key):
+			(_by_rarity[r_key] as Array).append(e)
 	return true
 
 # ------------------------------------------------------------------ 抽取
@@ -112,9 +117,8 @@ func _matches_region(record: Dictionary, tags: Array) -> bool:
 
 func _candidates(tags: Array, rarity: String, now: float) -> Array:
 	var out: Array = []
-	for record: Dictionary in entries:
-		if str(record.get("rarity", "")) != rarity:
-			continue
+	var bucket: Array = _by_rarity.get(rarity, [])
+	for record: Dictionary in bucket:
 		if not _matches_region(record, tags):
 			continue
 		if is_used(str(record.get("id", "")), now):
@@ -151,19 +155,48 @@ func _has_other_legendary(region_id: String, exclude_id: String) -> bool:
 	var current := str(_legendary_active.get(region_id, ""))
 	return current != "" and current != exclude_id
 
-## 生成一个区块的整批机缘。point_count 决定点位数；legendary 最多 1 个。
+## 生成一个区块的整批机缘。point_count 决定点位数；legendary 最多 1 个；同批次内 ID 唯一。
 func spawn_batch(region_id: String, tags: Array, point_count: int, now: float,
 		rng: RandomNumberGenerator = null) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var r := rng if rng != null else _rng
+	var picked_ids: Dictionary = {}
 	for i in maxi(0, point_count):
-		var picked := pick_for_region(region_id, tags, now, r)
+		var picked := _pick_for_region_excluding(region_id, tags, now, r, "", picked_ids)
 		if picked.is_empty():
 			continue
 		picked["_index"] = i
+		picked_ids[str(picked.get("id", ""))] = true
 		out.append(picked)
 		mark_spawned(picked, region_id)
 	return out
+
+func _pick_for_region_excluding(region_id: String, tags: Array, now: float,
+		rng: RandomNumberGenerator, forced_rarity: String, exclude_ids: Dictionary) -> Dictionary:
+	refresh_if_due(now)
+	var r := rng if rng != null else _rng
+	var wanted := forced_rarity if forced_rarity in RARITIES else roll_rarity(r)
+	if wanted == "legendary" and _has_other_legendary(region_id, ""):
+		wanted = "rare"
+	var order: Array[String] = [wanted]
+	for rarity: String in ["rare", "common", "legendary"]:
+		if rarity not in order:
+			order.append(rarity)
+	for rarity: String in order:
+		if rarity == "legendary" and _has_other_legendary(region_id, ""):
+			continue
+		var raw_candidates := _candidates(tags, rarity, now)
+		var candidates: Array[Dictionary] = []
+		for rec: Dictionary in raw_candidates:
+			if not exclude_ids.has(str(rec.get("id", ""))):
+				candidates.append(rec)
+		if candidates.is_empty():
+			continue
+		var picked := _weighted_pick(candidates, r)
+		picked = picked.duplicate(true)
+		picked["_region"] = region_id
+		return picked
+	return {}
 
 func mark_spawned(record: Dictionary, region_id: String) -> void:
 	if str(record.get("rarity", "")) == "legendary":
@@ -184,12 +217,11 @@ func mark_used(record_id: String, region_id: String, now: float) -> void:
 	if str(_legendary_active.get(region_id, "")) == record_id:
 		_legendary_active.erase(region_id)
 
-## 每 24 分钟一轮：清空“同区传奇占用”，并用过的记录按各自 cooldown 过期。
+## 每 24 分钟一轮：清理已过期的冷却记录，保留尚未被消耗的在场传说占位以防同区双传说。
 func refresh_if_due(now: float) -> bool:
 	if now - _last_refresh < REFRESH_MINUTES:
 		return false
 	_last_refresh = now
-	_legendary_active.clear()
 	for id: String in _used.keys():
 		if float(_used[id]) <= now:
 			_used.erase(id)

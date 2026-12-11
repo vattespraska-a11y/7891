@@ -11,6 +11,7 @@ var skel: Skeleton3D
 var _chest := -1
 var _spine := -1
 var _hips := -1
+var _bone_cache: Dictionary = {}
 var _t := randf() * TAU
 var reach_amount := 0.0
 var down_phase := 0.0  # 0 = none, 1 = kneel, 2 = fall, 3 = landed (held)
@@ -38,11 +39,15 @@ func _skeleton_changed(_old_skeleton: Skeleton3D, new_skeleton: Skeleton3D) -> v
 
 func _bind_skeleton(s: Skeleton3D) -> void:
 	skel = s
+	_bone_cache.clear()
 	if skel == null:
 		return
 	_chest = skel.find_bone("chest")
 	_spine = skel.find_bone("spine")
 	_hips = skel.find_bone("hips")
+	for bn: String in ["thigh.L", "thigh.R", "shin.L", "shin.R", "foot.L", "foot.R",
+			"spine", "chest", "neck", "head", "upper_arm.L", "upper_arm.R", "forearm.L", "forearm.R"]:
+		_bone_cache[bn] = skel.find_bone(bn)
 
 func _process(_delta: float) -> void:
 	# Kneel / fall / land must be applied after AnimationTree, or the
@@ -173,7 +178,11 @@ func _apply_down(phase: float) -> void:
 func _set_from_base_name(bone_name: String, pos: Vector3, euler: Vector3) -> void:
 	if skel == null:
 		return
-	_set_from_base(skel.find_bone(bone_name), pos, euler)
+	var idx: int = int(_bone_cache.get(bone_name, -2))
+	if idx == -2:
+		idx = skel.find_bone(bone_name)
+		_bone_cache[bone_name] = idx
+	_set_from_base(idx, pos, euler)
 
 func _set_from_base(idx: int, pos: Vector3, euler: Vector3) -> void:
 	if idx < 0:

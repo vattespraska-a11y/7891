@@ -412,7 +412,7 @@ func advance_bounty(kind: String, delta: int = 1) -> Dictionary:
 	return {"completed": completed, "text": bounty_status_text()}
 
 func claim_bounty_reward() -> Dictionary:
-	if bounty_kind == "" or bounty_progress < bounty_goal:
+	if not (bounty_kind in ["combat", "explore"]) or bounty_goal <= 0 or bounty_progress < bounty_goal:
 		return {"ok": false, "reason": "悬赏尚未完成"}
 	var was := bounty_kind
 	bounty_kind = ""
@@ -667,6 +667,9 @@ func commit_dialogue_flags(pending: Dictionary) -> void:
 		if not key.begins_with("dlg."):
 			push_warning("dialogue tried to set non-dlg flag: %s" % key)
 			continue
+		if typeof(pending[key]) != TYPE_BOOL:
+			push_warning("dialogue tried to set non-bool flag: %s" % key)
+			continue
 		if flags.get(key, null) != pending[key]:
 			flags[key] = pending[key]
 			dirty = true
@@ -719,15 +722,17 @@ const VISIBILITY_POINTS: Array[String] = [
 ## Single current location of 林照晚 / 厉横; deriving each NPC's point from one
 ## function makes "one place at a time" hold even for inconsistent saves.
 func linzhaowan_point() -> String:
-	if ch2_main_state == "completed":
-		match ch3_main_state:
+	var eff_ch2 := get_quest_state(CH2_MAIN)
+	var eff_ch3 := get_quest_state(CH3_MAIN)
+	if eff_ch2 == "completed":
+		match eff_ch3:
 			"accepted":
 				return "stair.linzhaowan"
 			"stairCleared", "gateHeld", "completed":
 				return "hermitage.linzhaowan"
 		# ch3 locked / available / unknown: she waits at the gate (M1 / ch2 epilogue).
 		return "gate.linzhaowan"
-	match ch2_main_state:
+	match eff_ch2:
 		"accepted":
 			return "gate.linzhaowan"
 		"toldByLiheng", "stationCleared":
@@ -736,15 +741,18 @@ func linzhaowan_point() -> String:
 	return "bamboo.linzhaowan"
 
 func liheng_point() -> String:
-	if ch2_main_state in ["accepted", "toldByLiheng", "stationCleared", "completed"]:
+	var eff_ch2 := get_quest_state(CH2_MAIN)
+	if eff_ch2 in ["accepted", "toldByLiheng", "stationCleared", "completed"]:
 		return "gate.liheng"
 	if not is_flag_true("battle.liheng.won"):
 		return "bamboo.liheng"
 	return ""
 
 func is_point_visible(point: String) -> bool:
-	# Chapter-3 places only exist once chapter 2 is completed.
-	var ch3_live := ch2_main_state == "completed"
+	var eff_ch2 := get_quest_state(CH2_MAIN)
+	var eff_ch3 := get_quest_state(CH3_MAIN)
+	# Chapter-3 places only exist once chapter 2 is completed and valid.
+	var ch3_live := eff_ch2 == "completed" and eff_ch3 != "unknown"
 	match point:
 		"village.zhoubo", "village.mingcheng":
 			return true
@@ -753,13 +761,13 @@ func is_point_visible(point: String) -> bool:
 		"bamboo.liheng", "gate.liheng":
 			return liheng_point() == point
 		"yiting.gesancheng":
-			return ch2_main_state == "toldByLiheng" and not is_flag_true("battle.ch2_gesancheng.won")
+			return eff_ch2 == "toldByLiheng" and not is_flag_true("battle.ch2_gesancheng.won")
 		"stair.dashou":
-			return ch3_live and ch3_main_state == "accepted"
+			return ch3_live and eff_ch3 == "accepted"
 		"hermitage.chutie":
-			return ch3_live and ch3_main_state == "stairCleared" and not is_flag_true("battle.ch3_chutie.won")
+			return ch3_live and eff_ch3 == "stairCleared" and not is_flag_true("battle.ch3_chutie.won")
 		"hermitage.wensu":
-			return ch3_live and ch3_main_state in ["gateHeld", "completed"]
+			return ch3_live and eff_ch3 in ["gateHeld", "completed"]
 	push_warning("is_point_visible: unlisted point %s -> hidden" % point)
 	return false
 
@@ -1262,7 +1270,7 @@ const QUEST_BLOCK_KEYS: Array[String] = ["side", CH2_SPAR, CH2_TEA, CH3_DEBT, CH
 const KNOWN_BLOCK_FIELDS: Array[String] = ["schemaVersion", "state", "rewardReceipt"]
 const KNOWN_PLAYER_KEYS: Array[String] = [
 	"hp", "potions", "position", "facing",
-	"cultivation", "level", "inventory", "reputation", "talk_counts",
+	"cultivation", "level", "inventory", "reputation", "talk_counts", "encounter_rarities_used",
 	"gold", "martial_style", "owned_gear", "opened_chests",
 	"bounty_kind", "bounty_progress", "bounty_goal", "elixirs_atk", "elixirs_def",
 ]
@@ -1389,6 +1397,7 @@ func _known_dict() -> Dictionary:
 			"inventory": inventory.duplicate(true),
 			"reputation": reputation,
 			"talk_counts": talk_counts.duplicate(true),
+			"encounter_rarities_used": encounter_rarities_used.duplicate(),
 			"gold": gold,
 			"martial_style": martial_style,
 			"owned_gear": owned_gear.duplicate(),
@@ -1608,6 +1617,10 @@ func apply_dict(data: Dictionary) -> bool:
 			elixirs_atk = clampi(int(_number_or(pd["elixirs_atk"], 0.0)), 0, 3)
 		if pd.has("elixirs_def") and typeof(pd["elixirs_def"]) in [TYPE_INT, TYPE_FLOAT]:
 			elixirs_def = clampi(int(_number_or(pd["elixirs_def"], 0.0)), 0, 3)
+		if pd.has("encounter_rarities_used") and typeof(pd["encounter_rarities_used"]) == TYPE_ARRAY:
+			for er: Variant in (pd["encounter_rarities_used"] as Array):
+				if typeof(er) == TYPE_STRING and not (str(er) in encounter_rarities_used):
+					encounter_rarities_used.append(str(er))
 		# 允许高境界或穿宝甲后存档里的 hp 保留至 effective_max_hp
 		if pd.has("hp") and typeof(pd["hp"]) in [TYPE_INT, TYPE_FLOAT]:
 			hp = clampi(int(_number_or(pd["hp"], float(MAX_HP))), 0, effective_max_hp())

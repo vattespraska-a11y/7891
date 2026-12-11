@@ -173,22 +173,26 @@ func _process(delta: float) -> void:
 # ------------------------------------------------------------------ 数据
 
 func _load_regions() -> bool:
-	var f := FileAccess.open(REGIONS_PATH, FileAccess.READ)
-	if f == null:
-		regions_cfg = {"_error": "regions.json 打不开：%s" % REGIONS_PATH}
-		return false
-	var json := JSON.new()
-	var parse_err := json.parse(f.get_as_text())
-	if parse_err != OK:
-		regions_cfg = {"_error": "regions.json 解析失败（第 %d 行）：%s"
-			% [json.get_error_line(), json.get_error_message()]}
+	# 优先复用 NpcDB 已解析好的 regions.json，避免启动期重复读盘与 JSON 解析
+	if NpcDB != null and not NpcDB.data_regions.is_empty():
+		regions_cfg = NpcDB.data_regions
+	else:
+		var f := FileAccess.open(REGIONS_PATH, FileAccess.READ)
+		if f == null:
+			regions_cfg = {"_error": "regions.json 打不开：%s" % REGIONS_PATH}
+			return false
+		var json := JSON.new()
+		var parse_err := json.parse(f.get_as_text())
+		if parse_err != OK:
+			regions_cfg = {"_error": "regions.json 解析失败（第 %d 行）：%s"
+				% [json.get_error_line(), json.get_error_message()]}
+			f.close()
+			return false
 		f.close()
-		return false
-	f.close()
-	if typeof(json.data) != TYPE_DICTIONARY:
-		regions_cfg = {"_error": "regions.json 顶层不是对象"}
-		return false
-	regions_cfg = json.data
+		if typeof(json.data) != TYPE_DICTIONARY:
+			regions_cfg = {"_error": "regions.json 顶层不是对象"}
+			return false
+		regions_cfg = json.data
 	world_cfg = regions_cfg.get("world", {})
 	spawn = _vec3(world_cfg.get("spawn", [-30.0, 0.0, 48.0]))
 	spawn_facing = int(world_cfg.get("spawnFacing", 4))
@@ -290,27 +294,29 @@ func _mount_wuxia_world() -> bool:
 	if wuxia_world == null:
 		return false
 	wuxia_world.name = "WuxiaWorld"
+	# 在 add_child 触发 _ready() 前配置好移动端/无头模式草海参数，避免先建 25 格 GPUParticles3D 再拆掉重建
+	grass_field = wuxia_world.get_node_or_null("WuxiaGrassField") as Node3D
+	if DisplayServer.get_name() == "headless" and grass_field != null:
+		grass_field.visible = false
+		grass_field.process_mode = Node.PROCESS_MODE_DISABLED
+	elif OS.has_feature("mobile") and grass_field != null:
+		grass_field.set("instance_spacing", 0.42)
+		grass_field.set("grid_width", 3)
 	add_child(wuxia_world)
 	terrain3d = wuxia_world.get_node_or_null("Terrain3D") as Terrain3D
 	sky3d = wuxia_world.get_node_or_null("Sky3D") as Sky3D
-	grass_field = wuxia_world.get_node_or_null("WuxiaGrassField") as Node3D
 	if sky3d != null:
 		environment = sky3d.environment
 		_sun = sky3d.sun
 		if _sun == null:
 			_sun = sky3d.get_node_or_null("SunLight") as DirectionalLight3D
 	if DisplayServer.get_name() == "headless" and grass_field != null:
-		grass_field.visible = false
-		grass_field.process_mode = Node.PROCESS_MODE_DISABLED
 		grass_field.set_process(false)
 		grass_field.set_physics_process(false)
 		for gp: Node in grass_field.get_children():
 			if gp is GPUParticles3D:
 				(gp as GPUParticles3D).emitting = false
 	elif OS.has_feature("mobile"):
-		if grass_field != null:
-			grass_field.set("instance_spacing", 0.42)
-			grass_field.set("grid_width", 3)
 		if terrain3d != null:
 			terrain3d.tessellation_level = 1
 		if environment != null:
@@ -582,23 +588,38 @@ func _make_multimesh(mesh: Mesh, material: Material, xforms: Array[Transform3D],
 	add_child(mmi)
 	return mmi
 
+static var _cached_mist_tex: ImageTexture = null
+
 func _make_mist_texture() -> ImageTexture:
+	if _cached_mist_tex != null:
+		return _cached_mist_tex
+	if DisplayServer.get_name() == "headless":
+		var tiny := Image.create(1, 1, false, Image.FORMAT_RGBA8)
+		tiny.fill(Color(1.0, 1.0, 1.0, 0.0))
+		_cached_mist_tex = ImageTexture.create_from_image(tiny)
+		return _cached_mist_tex
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7719
-	var img := Image.create(192, 96, false, Image.FORMAT_RGBA8)
+	var w := 64
+	var h := 32
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
 	img.fill(Color(1.0, 1.0, 1.0, 0.0))
 	var blobs: Array[Vector3] = []
 	for i in 12:
-		blobs.append(Vector3(rng.randf_range(12.0, 180.0), rng.randf_range(20.0, 76.0),
-			rng.randf_range(12.0, 34.0)))
-	for y in 96:
-		for x in 192:
+		blobs.append(Vector3(rng.randf_range(4.0, 60.0), rng.randf_range(6.0, 26.0),
+			rng.randf_range(4.0, 11.5)))
+	for y in h:
+		for x in w:
 			var a := 0.0
 			for b: Vector3 in blobs:
-				var d := Vector2(x - b.x, (y - b.y) * 1.8).length() / b.z
-				a += maxf(0.0, 1.0 - d * d) * 0.32
+				var dx := float(x) - b.x
+				var dy := (float(y) - b.y) * 1.8
+				var d2 := (dx * dx + dy * dy) / (b.z * b.z)
+				if d2 < 1.0:
+					a += (1.0 - d2) * 0.32
 			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, clampf(a, 0.0, 0.72)))
-	return ImageTexture.create_from_image(img)
+	_cached_mist_tex = ImageTexture.create_from_image(img)
+	return _cached_mist_tex
 
 func _build_mist() -> void:
 	var tex := _make_mist_texture()
@@ -622,7 +643,7 @@ func _build_mist() -> void:
 		var mi := MeshInstance3D.new()
 		mi.name = "Mist"
 		mi.mesh = quad
-		mi.material_override = mat.duplicate()
+		mi.material_override = mat
 		mi.position = cards[i]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
