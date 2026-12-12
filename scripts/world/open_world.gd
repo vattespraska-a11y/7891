@@ -10,8 +10,8 @@ const CHUNK_SIZE := 60.0
 const WORLD_SIZE := 240.0
 const CHUNK_RADIUS := 1
 const PLAYER_SPEED_TINT := 4.0
-## 同屏最多渲染 10 个 NPC；20m 外隐藏，15m 外冻结骨骼动画。
-const NPC_RENDER_BUDGET := 10
+## 高模写实角色同屏预算：保留最近 6 个高模角色满精度渲染，20m 外隐藏，15m 外冻结骨骼动画。
+const NPC_RENDER_BUDGET := 6
 const NPC_HIDE_DIST := 20.0
 const NPC_FREEZE_DIST := 15.0
 const FEATURE_CODES := {
@@ -1374,7 +1374,8 @@ func _update_npc_budget() -> void:
 	for i in candidates.size():
 		var item: Array = candidates[i]
 		var npc := item[1] as WorldNpc
-		npc.set_scene_budget(i < NPC_RENDER_BUDGET, float(item[0]))
+		var dist := float(item[0])
+		npc.set_scene_budget(i < NPC_RENDER_BUDGET and dist <= NPC_HIDE_DIST, dist)
 
 func get_npc(npc_id: String) -> WorldNpc:
 	return npcs.get(npc_id, null) as WorldNpc

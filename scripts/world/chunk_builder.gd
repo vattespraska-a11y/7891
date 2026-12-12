@@ -569,10 +569,10 @@ func _add_mm(root: Node3D, mesh: Mesh, material: Material, transforms: Array[Tra
 	root.add_child(mmi)
 
 func _build_decor_glb(root: Node3D, region: Dictionary, center: Vector2, feature: String) -> void:
-	# Terrain3D 模式下：草由 GPU Terrain3DParticles 绘制，灌木与苔石使用真实 PBR GLB（保持 <=250 预算）。
-	var bushes := 0
+	# Terrain3D 模式下：草由 GPU Terrain3DParticles 绘制，灌木与苔石使用 GPU MultiMesh 实例化真实 PBR GLB。
+	var bush_specs: Array = []
 	var bush_tries := 0
-	while bushes < 3 and bush_tries < 30:
+	while bush_specs.size() < 3 and bush_tries < 30:
 		bush_tries += 1
 		var lx := rng.randf_range(-26.0, 26.0)
 		var lz := rng.randf_range(-26.0, 26.0)
@@ -582,14 +582,13 @@ func _build_decor_glb(root: Node3D, region: Dictionary, center: Vector2, feature
 			continue
 		if feature == "brook" and _segment_distance(wx, wz, Vector2(-112.0, -54.0), Vector2(-68.0, -8.0)) < 4.5:
 			continue
-		bushes += 1
 		var h := height_at(wx, wz, region)
-		factory.spawn_glb(root, factory.NATURE_DIR + "wuxia_bush.glb",
-			Vector3(lx, h - 0.04, lz), rng.randf() * 360.0,
-			rng.randf_range(0.72, 1.25), 0.0, false, true)
-	var rocks := 0
+		bush_specs.append({"pos": Vector3(lx, h - 0.04, lz), "yaw": rng.randf() * 360.0, "h": rng.randf_range(0.72, 1.25)})
+	factory.spawn_glb_instanced(root, factory.NATURE_DIR + "wuxia_bush.glb", bush_specs, false, 44.0)
+
+	var rock_specs: Array = []
 	var rock_tries := 0
-	while rocks < 3 and rock_tries < 30:
+	while rock_specs.size() < 3 and rock_tries < 30:
 		rock_tries += 1
 		var lx := rng.randf_range(-26.0, 26.0)
 		var lz := rng.randf_range(-26.0, 26.0)
@@ -597,18 +596,17 @@ func _build_decor_glb(root: Node3D, region: Dictionary, center: Vector2, feature
 		var wz := center.y + lz
 		if float(world.call("road_distance", wx, wz)) < 3.8:
 			continue
-		rocks += 1
 		var h := height_at(wx, wz, region)
-		factory.spawn_glb(root, factory.NATURE_DIR + "wuxia_moss_rock.glb", Vector3(lx, h - 0.08, lz),
-			rng.randf() * 360.0, rng.randf_range(0.38, 0.88), 0.0, false, true)
+		rock_specs.append({"pos": Vector3(lx, h - 0.08, lz), "yaw": rng.randf() * 360.0, "h": rng.randf_range(0.38, 0.88)})
+	factory.spawn_glb_instanced(root, factory.NATURE_DIR + "wuxia_moss_rock.glb", rock_specs, false, 44.0)
 
 # ------------------------------------------------------------------ 特色地被
 
 func _build_bamboo(root: Node3D, region: Dictionary, center: Vector2) -> void:
 	if use_terrain3d:
-		var clusters := 0
+		var bamboo_specs: Array = []
 		var attempts := 0
-		while clusters < 16 and attempts < 160:
+		while bamboo_specs.size() < 16 and attempts < 160:
 			attempts += 1
 			var lx := rng.randf_range(-27.0, 27.0)
 			var lz := rng.randf_range(-27.0, 27.0)
@@ -618,12 +616,9 @@ func _build_bamboo(root: Node3D, region: Dictionary, center: Vector2) -> void:
 				continue
 			if Vector2(lx, lz - 4.0).length() < 4.5:
 				continue
-			clusters += 1
 			var h := height_at(wx, wz, region)
-			factory.spawn_glb(root, factory.NATURE_DIR + "wuxia_bamboo_clump.glb",
-				Vector3(lx, h - 0.12, lz),
-				rng.randf() * 360.0, rng.randf_range(6.5, 9.5), 0.0, false, true)
-			if clusters <= 8:
+			bamboo_specs.append({"pos": Vector3(lx, h - 0.12, lz), "yaw": rng.randf() * 360.0, "h": rng.randf_range(6.5, 9.5)})
+			if bamboo_specs.size() <= 8:
 				var body := StaticBody3D.new()
 				body.collision_layer = 1
 				body.collision_mask = 0
@@ -635,6 +630,7 @@ func _build_bamboo(root: Node3D, region: Dictionary, center: Vector2) -> void:
 				cs.shape = shape
 				body.add_child(cs)
 				root.add_child(body)
+		factory.spawn_glb_instanced(root, factory.NATURE_DIR + "wuxia_bamboo_clump.glb", bamboo_specs, true, 56.0)
 		return
 	## 100% 真 3D 竹林：竹节竹竿 + 立体舒展三层竹叶冠（随风摇曳，无 2D 贴图面片）。
 	var stalk_xforms: Array[Transform3D] = []

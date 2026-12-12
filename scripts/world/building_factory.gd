@@ -27,6 +27,7 @@ const PBR_DIR := "res://assets/textures/pbr/"
 
 static var _cached_earth_tex: ImageTexture = null
 static var _glb_aabb_cache: Dictionary = {}
+static var _glb_mesh_cache: Dictionary = {}
 
 func _make_materials() -> void:
 	mats["roof"] = _pbr_mat("grey_roof_tiles", Color("#6a6c70"), 0.86, 1.0, Vector2(0.7, 0.7), "roof", Color("#3b3735"))
@@ -824,6 +825,72 @@ func well(parent: Node3D, pos: Vector3) -> Node3D:
 	_collider(root, Vector3(2.25, 1.0, 2.25), Vector3(0.0, 0.5, 0.0))
 	return root
 
+## 批量 GLB GPU 实例化（围栏/竹丛/灌木/苔石等重复资产合为单 MultiMesh，大幅降低 DrawCall 与对象数）
+func spawn_glb_instanced(parent: Node3D, res_path: String, specs: Array,
+		cast_shadows: bool = true, visible_range: float = 55.0) -> MultiMeshInstance3D:
+	if specs.is_empty() or not ResourceLoader.exists(res_path):
+		return null
+	if not _glb_mesh_cache.has(res_path):
+		if not _glb_cache.has(res_path):
+			_glb_cache[res_path] = load(res_path)
+		var packed := _glb_cache[res_path] as PackedScene
+		if packed == null:
+			_glb_mesh_cache[res_path] = null
+		else:
+			var inst := packed.instantiate() as Node3D
+			var found_mi: MeshInstance3D = null
+			if inst != null:
+				var mis := inst.find_children("*", "MeshInstance3D", true, false)
+				if mis.size() == 1 and (mis[0] as MeshInstance3D).mesh != null:
+					found_mi = mis[0] as MeshInstance3D
+			if found_mi != null:
+				var m := found_mi.mesh
+				var local_xf := found_mi.transform
+				var box := local_xf * found_mi.get_aabb()
+				_glb_mesh_cache[res_path] = {"mesh": m, "local_xf": local_xf, "box": box}
+			else:
+				_glb_mesh_cache[res_path] = null
+			if inst != null:
+				inst.free()
+	var entry: Variant = _glb_mesh_cache.get(res_path, null)
+	if typeof(entry) != TYPE_DICTIONARY:
+		# 多子网格 GLB 自动退回逐个 spawn_glb 保证零遗漏
+		for sp in specs:
+			spawn_glb(parent, res_path, sp["pos"], float(sp.get("yaw", 0.0)),
+				float(sp.get("h", 0.0)), float(sp.get("w", 0.0)), false, cast_shadows)
+		return null
+	var d := entry as Dictionary
+	var mesh: Mesh = d["mesh"]
+	var local_xf: Transform3D = d["local_xf"]
+	var box: AABB = d["box"]
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = specs.size()
+	for i in specs.size():
+		var sp: Dictionary = specs[i]
+		var pos: Vector3 = sp["pos"]
+		var yaw_deg: float = float(sp.get("yaw", 0.0))
+		var th: float = float(sp.get("h", 0.0))
+		var tw: float = float(sp.get("w", 0.0))
+		var sc := 1.0
+		if th > 0.01 and box.size.y > 0.01:
+			sc = th / box.size.y
+		elif tw > 0.01 and maxf(box.size.x, box.size.z) > 0.01:
+			sc = tw / maxf(box.size.x, box.size.z)
+		var cx := (box.position.x + box.size.x * 0.5) * sc
+		var cz := (box.position.z + box.size.z * 0.5) * sc
+		var inner_xf := Transform3D(Basis.from_scale(Vector3.ONE * sc), Vector3(-cx, -box.position.y * sc, -cz)) * local_xf
+		var outer_xf := Transform3D(Basis(Vector3.UP, deg_to_rad(yaw_deg)), pos)
+		mm.set_instance_transform(i, outer_xf * inner_xf)
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "MM_" + res_path.get_file().get_basename()
+	mmi.multimesh = mm
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.visibility_range_end = visible_range
+	parent.add_child(mmi)
+	return mmi
+
 func fence_line(parent: Node3D, from: Vector3, to: Vector3) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Fence"
@@ -836,10 +903,12 @@ func fence_line(parent: Node3D, from: Vector3, to: Vector3) -> Node3D:
 	var count := maxi(1, int(round(length / seg_step)))
 	var dir := Vector2(delta.x, delta.z).normalized()
 	var yaw := rad_to_deg(atan2(-dir.y, dir.x))
+	var specs: Array = []
 	for i in count:
 		var t := (float(i) + 0.5) / float(count)
 		var p := from.lerp(to, t)
-		spawn_glb(root, BUILDINGS_DIR + "wuxia_fence.glb", Vector3(p.x, p.y, p.z), yaw, 1.24, 0.0, false, true)
+		specs.append({"pos": Vector3(p.x, p.y, p.z), "yaw": yaw, "h": 1.24})
+	spawn_glb_instanced(root, BUILDINGS_DIR + "wuxia_fence.glb", specs, true, 52.0)
 	_collider(root, Vector3(absf(delta.x) + 0.5, 1.2, absf(delta.z) + 0.5),
 		Vector3((from.x + to.x) * 0.5, (from.y + to.y) * 0.5 + 0.6, (from.z + to.z) * 0.5))
 	return root

@@ -11,10 +11,9 @@ extends Node3D
 ## - LOD：15m 外冻结骨骼动画，20m 外隐藏并停更；同屏由 OpenWorld 限制 10 个
 
 const MODELS := {
-	# 第十一轮：近景主角改用精修的 shenyan_hero（TripoSR 清理版，7.5k tri / 2.18MB）。
-	# 战斗场景仍用 shenyan.glb（带 attack/down/hit 动画），见 battle_stage.gd。
-	"shenyan": "res://assets/glb/opt/shenyan_hero.glb",
-	"shenyan_hero": "res://assets/glb/opt/shenyan_hero.glb",
+	# 高模古风仙侠重构版（Blender 5.3.0 MCP 制作，66 骨骼动捕 + 2K 写实 PBR）
+	"shenyan": "res://assets/glb/shenyan.glb",
+	"shenyan_hero": "res://assets/glb/shenyan.glb",
 	"shenyan_script": "res://assets/glb/shenyan_script.glb",
 	"shenyan_legacy": "res://assets/glb/shenyan.glb",
 	"linzhaowan": "res://assets/glb/linzhaowan.glb",

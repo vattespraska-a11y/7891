@@ -73,19 +73,8 @@ static func gain_for(path: String) -> float:
 		return 1.0
 	return 1.0
 
-## 缓存 PackedScene：同屏 22 个 NPC 只 import/load 5 个 GLB 各一次。
-## 优先使用 assets/glb/opt/ 下的优化版（第四轮 Kimi/Lead 优化产物）；
-## 找不到就回退原模型。原文件保留，不覆盖。
+## 缓存 PackedScene：直接返回去重后的高模角色 GLB 路径。
 static func opt_model_path(path: String) -> String:
-	if path == "" or path.contains("/opt/"):
-		return path
-	var marker := "/assets/glb/"
-	var i := path.find(marker)
-	if i < 0 or not path.ends_with(".glb"):
-		return path
-	var candidate := path.substr(0, i) + "/assets/glb/opt/" + path.get_file()
-	if ResourceLoader.exists(candidate):
-		return candidate
 	return path
 
 

@@ -67,11 +67,14 @@ func _ready() -> void:
 
 	world.apply_state()
 
+	if world.camera != null and not world.camera.preset_changed.is_connected(_on_camera_preset_changed):
+		world.camera.preset_changed.connect(_on_camera_preset_changed)
+
 	hud.set_interaction("交谈", false)
 	if GameState.is_mobile_ui():
 		hud.show_toast("左滑移动 · 右滑转视角 · 点挥剑三连招 · 菜单切换苍梧山/东海沧江")
 	else:
-		hud.show_toast("WASD 移动 · 右键拖转视角 · 滚轮缩放 · F8 切换苍梧山 / 东海沧江")
+		hud.show_toast("WASD 移动 · 鼠标自由转视角 · 滚轮缩放 · V 切视角 · Alt 唤出指针 · F8 切三界")
 
 	if _capture_mode != "":
 		_setup_capture.call_deferred()
@@ -111,6 +114,8 @@ func _ensure_cangwu_world() -> bool:
 	cangwu_world.name = "CangwuDuanhungu"
 	add_child(cangwu_world)
 	cangwu_world.set_world_active(false)
+	if cangwu_world.camera != null and not cangwu_world.camera.preset_changed.is_connected(_on_camera_preset_changed):
+		cangwu_world.camera.preset_changed.connect(_on_camera_preset_changed)
 	return true
 
 func _ensure_donghai_world() -> bool:
@@ -127,7 +132,13 @@ func _ensure_donghai_world() -> bool:
 	donghai_world.name = "DonghaiJiangdu"
 	add_child(donghai_world)
 	donghai_world.set_world_active(false)
+	if donghai_world.camera != null and not donghai_world.camera.preset_changed.is_connected(_on_camera_preset_changed):
+		donghai_world.camera.preset_changed.connect(_on_camera_preset_changed)
 	return true
+
+func _on_camera_preset_changed(label: String) -> void:
+	if hud != null:
+		hud.show_toast("视角切换：%s（滚轮可调距 · C 复位背后）" % label)
 
 func _switch_world(target_id: String) -> void:
 	if _dialogue_active or _in_battle or hud.is_modal_open():
@@ -160,12 +171,12 @@ func _switch_world(target_id: String) -> void:
 			cangwu_world.set_world_active(true)
 			hud.bind_world(cangwu_world, cangwu_world.player)
 			hud.set_scene_switch_labels("返回：村口主世界", "前往：东海沧江·听涛古渡")
-			hud.show_toast("已进入【苍梧山·断魂谷】· F8 切换下一境 · R复位视角")
+			hud.show_toast("已进入【苍梧山·断魂谷】· 鼠标转视角 · V 切视角 · F8 切换下一境")
 		"donghai":
 			donghai_world.set_world_active(true)
 			hud.bind_world(donghai_world, donghai_world.player)
 			hud.set_scene_switch_labels("前往：苍梧山·断魂谷", "返回：村口主世界")
-			hud.show_toast("已进入【东海沧江·听涛古渡】· 沧江入海听涛飞瀑 · R复位视角")
+			hud.show_toast("已进入【东海沧江·听涛古渡】· 鼠标转视角 · V 切视角 · C 复位背后")
 		_:
 			world.visible = true
 			world.set_process(true)

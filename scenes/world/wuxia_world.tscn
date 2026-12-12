@@ -21,10 +21,12 @@ data_directory = "res://assets/world/terrain_data"
 material = ExtResource("1_1553v")
 assets = ExtResource("2_2e75y")
 light_target = NodePath("../Sky3D/SunLight")
-tessellation_level = 2
+tessellation_level = 1
+mesh_lods = 4
 mesh_size = 64
 vertex_spacing = 0.5
-cull_margin = 120.0
+cast_shadows = 0
+cull_margin = 55.0
 free_editor_textures = false
 top_level = true
 metadata/_edit_lock_ = true
@@ -51,8 +53,9 @@ light_energy = 1.85
 shadow_enabled = true
 shadow_bias = 0.04
 shadow_blur = 1.4
+directional_shadow_mode = 1
 directional_shadow_blend_splits = true
-directional_shadow_max_distance = 110.0
+directional_shadow_max_distance = 55.0
 
 [node name="MoonLight" type="DirectionalLight3D" parent="Sky3D" unique_id=1195078161]
 transform = Transform3D(0, -0.75025463, -0.66114897, 0.75516593, -0.4334054, 0.4918172, -0.6555337, -0.49927717, 0.56656677, -0.66114897, 0.4918172, 0.56656677)
@@ -84,12 +87,12 @@ origin_offset = Vector3(0, 4, 0)
 
 [node name="WuxiaGrassField" type="Node3D" parent="." unique_id=1585241594 node_paths=PackedStringArray("terrain") instance=ExtResource("7_7f07q")]
 script = ExtResource("8_3y0vo")
-rows = 115
-amount = 13225
+rows = 32
+amount = 1024
 terrain = NodePath("../Terrain3D")
-instance_spacing = 0.15625
+instance_spacing = 0.55
 cell_width = 18.0
-grid_width = 5
+grid_width = 3
 shadow_mode = 0
 process_material = ExtResource("9_qdjaf")
 mesh = ExtResource("10_48jhw")

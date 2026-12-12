@@ -1,8 +1,20 @@
 # 山河剑行 · Godot vertical slice
 
-Godot 4.7.2 / GDScript / Mobile renderer，横屏 1920×1080（20:9 时 canvas_items + expand 扩到约 2400）。
+Godot 4.7.2 / GDScript + Rust GDExtension（`rust_core/`）/ **Mobile renderer**（桌面与移动端均统一为 `mobile`，规避 AMD RX590 GME 等显卡在 Vulkan Forward+ 下的首帧崩溃），横屏 1920×1080（20:9 时 `canvas_items` + `expand` 扩到约 2400）。
 
-## 已建成
+## v0.5.0 工程重构、高模资产与验证门禁
+
+- **高模古风武侠 / 仙侠人物重制（Blender 5.3.0 + Blender MCP）**：`assets/glb/{shenyan,linzhaowan,liheng,gesancheng,yaoxing_dashou,shenyan_script}.glb` 全部重建为 **32k–59k 三角面**真实 PBR 古风仙侠/武侠角色（含玄青/绯红大氅、金莲发冠、束发垂鬓、宽袖云肩、玉佩及青铜古剑；完整保留 66 根动作捕捉骨骼、`NLA_TRACKS` 动作、单 skinned surface 与脚底 `y=0` 对齐），经 `gltf-transform` 几何无损 WebP 压包；同时移除重复目录 `assets/glb/opt/` 及历史孤立贴图。
+- **38 个地图 GLB 建筑/自然/地标重构与 GPU 实例化**：通过 Blender 5.3.0 重焊顶点的同时为主体建筑增补飞檐吻兽与镀金宝顶、高噪雕塑减面并 WebP 压包；`BuildingFactory.spawn_glb_instanced()` 将围栏、灌木、碎石、竹林合批为 `MultiMeshInstance3D`，结合 `Terrain3D` LOD/阴影与草地实例预算调优（实测 RX590 GME Vulkan Forward Mobile：`draw_calls 362 → 192`，`primitives 3.70M → 1.03M`，探索 `38 FPS` / 战斗 `82 FPS`）。
+- **代码库瘦身与 CPU 热路径优化**：清理零引用废弃目录/死代码（`addons/godot_mcp/`、`demo/`、`tools/`、`assets/imported/`、废弃 `Terrain3D` 附加目录与未引用模型/孤立贴图）；`OpenWorld._make_mist_texture()`、`BuildingFactory` GLB 缓存、`ChunkBuilder` 地形与可见距离修补、`NpcDB` 区域字典索引、`EncounterDB` 稀有度分桶及 `Terrain3DParticles` 脏标记节流。
+- **极简桌面启动器与古风仙侠游戏图标**：
+  - 全新古风仙侠山河剑徽图标：`assets/branding/icon_512.png`、`icon.ico`（16–256px 多分辨率）、Android 图标 `icon_192.png` / `icon_432.png` / `icon_bg_432.png`，已同步接入 `project.godot`（含启动画面）与 `export_presets.cfg`。
+  - 清理重复的 `.bat` 启动脚本，统一为根目录单一零黑窗原生启动器 `山河剑行启动器.exe`（源码见 `launcher/ShanheLauncher.cs`，仅保留「窗口/全屏」与「开始游戏」）。
+- **22 项属性测试 + 17 项形式化不变量证明**：
+  - `powershell -ExecutionPolicy Bypass -File tests\run_all.ps1`：一键并行跑完 8 项必过 Godot 门禁 + `tests/test_properties.tscn`（22/22）+ `tests/formal_verify_invariants.py --mode=after`（17/17 PROVED），总耗时 ~18s。
+  - `tests/bench_hotpaths.gd`：热路径微基准测试。
+
+## 已建成（历史轮次记录）
 
 - 主场景 `scenes/main.tscn` → `scenes/world/explore.tscn`：程序化村落、山门、竹林、溪流、雾与远山；支持 **360° 自由轨道跟随相机**（桌面鼠标右键/中键拖动旋转、滚轮缩放、R 复位；移动右半屏滑动旋转、双指缩放，带射线防穿墙与相机相对移动）。
 - **新增「苍梧山·断魂谷」与「东海沧江·听涛古渡」实景场景**（游戏内按 `F8` 或右上菜单三界切换）：
@@ -36,7 +48,7 @@ Godot 4.7.2 / GDScript / Mobile renderer，横屏 1920×1080（20:9 时 canvas_i
 | NPC 配饰 | `scripts/world/npc_accessories.gd` | 6 类程序化配饰 + 胡子，BoneAttachment3D 挂骨骼，单材质顶点色 |
 | 预烘焙角色场景 | `generated/characters/v1/*.res` | 由 bake 工具生成（见 `.gitignore`，缺失时运行时自动合并） |
 | 卡通着色 | `shaders/toon_char*.gdshader` + `shaders/ink_hull.gdshader` | toon 两段明暗 + 约 0.8–1.2px 描边；`toon_char_vcol*` 供合并 surface 使用 |
-| 应用图标 | `assets/branding/icon_512.png`（及 192/432） | 由 `tools/make_icon.gd` 从沈砚立绘裁切生成 |
+| 应用图标 | `assets/branding/icon_512.png`（及 `icon.ico` / `192` / `432` / `bg_432`） | 古风仙侠山河青铜莲花剑徽（多分辨率 Windows ICO + Android 自适应图标） |
 | 3D 三视角预览 | `captures/shenyan_3d_preview.png` | 正面 / 侧面 / 斜 45°，Workbench |
 | 第四轮探索道具 | `assets/props/` | 石灯、篱笆、木箱、路牌、水井及对应影子图 |
 | 招式/意图图标 | `assets/icons/` | 玩家 4 个 + 敌方意图 3 个 |

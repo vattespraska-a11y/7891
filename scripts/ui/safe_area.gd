@@ -3,6 +3,8 @@ extends Control
 ## Desktop safe area is the whole window, so only the 8dp breathing room remains.
 
 func _ready() -> void:
+	# 必须放行空白区鼠标事件，否则全屏 SafeArea 会吞掉 3D 视角鼠标操控与滚轮缩放。
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	get_viewport().size_changed.connect(apply_safe_area)
 	apply_safe_area.call_deferred()
