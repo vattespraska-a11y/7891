@@ -1,4 +1,17 @@
-# 山河剑行 · Godot vertical slice
+# 山河剑行 · 多引擎演进与 UE 5.9 MMOARPG 主线
+
+> **当前主开发线**：**Unreal Engine 5.9 (`ue5_mmoarpg/`)** + **Rust 20Hz 权威 MMO 服务器** + **Blender 5.3.0 / UE MCP 协同管线**。
+> 历史各引擎里程碑均已通过 Git Annotated Tags 完整永久保留，可随时 `git checkout <tag>` 回溯：
+>
+> | Git Tag | 引擎与架构 | 目录 / 入口 | 说明 |
+> | --- | --- | --- | --- |
+> | **`v0.5.0-godot`** | Godot 4.7.2 + Rust GDExtension | 根目录 `project.godot` / `山河剑行启动器.exe` | 高模仙侠、RX590 渲染修复、3D 鼠标视角、10/10 门禁、23/23 属性测试、17/17 形式化证明 |
+> | **`v0.6.0-unity-mmo`** | Unity 6.7 (URP) + Rust 20Hz MMO 服务端 | `unity_mmoarpg/` | 独立 MMOARPG 垂直切片、C#↔Rust 6/6 二进制联调、32 并发压测、`unity-mcp` |
+> | **`v0.7.0-ue5-mmo`** | **Unreal Engine 5.9 (Lumen + Nanite)** | `ue5_mmoarpg/ShanheMMO.uproject` | **当前主线**：Nano Banana 三视图 73k 沈砚、6 套 Nanite 苍梧剑坛模块、双 `.umap` 关卡、UE MCP (`unreal-mcp`) |
+
+---
+
+## 历史 Godot 4.7.2 版本说明（已归档于 `v0.5.0-godot`）
 
 Godot 4.7.2 / GDScript + Rust GDExtension（`rust_core/`）/ **Mobile renderer**（桌面与移动端均统一为 `mobile`，规避 AMD RX590 GME 等显卡在 Vulkan Forward+ 下的首帧崩溃），横屏 1920×1080（20:9 时 `canvas_items` + `expand` 扩到约 2400）。
 

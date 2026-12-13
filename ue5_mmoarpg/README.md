@@ -1,0 +1,47 @@
+# 《山河剑行》 Unreal Engine 5.9 MMOARPG 客户端 (`ue5_mmoarpg`)
+
+本目录是《山河剑行》基于 **Unreal Engine 5.9.0**、**UE MCP (`@runreal/unreal-mcp`)** 与 **Blender 5.3 MCP** 管线构建的国风武侠 3D MMOARPG 工程，复用同一套 Rust 20Hz 权威 MMO 服务器（`unity_mmoarpg/server_rust/target/release/shanhe_mmo_server.exe`，二进制协议 `0x0001..0x0108`）。
+
+## 目录结构
+- `ShanheMMO.uproject`：纯 Blueprint / Python 零编译门槛 UE 5.9 工程（直接双击或运行 `启动_UE5编辑器.bat` 即可无弹窗打开），已启用 `PythonScriptPlugin`、`EditorScriptingUtilities`、`EnhancedInput`、`Interchange`、`InterchangeEditor`、`InterchangeAssets`。
+- `Config/DefaultEngine.ini`：
+  - 预开启 **Lumen GI & Reflections**、**Virtual Shadow Maps**、**Nanite**、DX12 SM6。
+  - 预开启 `PythonScriptPlugin` **Remote Execution**（`bRemoteExecution=True`，多播组 `239.0.0.1:6766`），UE 5.9 打开后 `@runreal/unreal-mcp` 可立即接管。
+  - 已内置两张完整可玩 UE 5.9 关卡：
+    1. `/Game/Shanhe/Maps/L_QingxiVillage`（默认启动与主城：清溪村广场 + 东侧擂台 + 12 类国风建筑植被 + 5 名骨骼角色）
+    2. `/Game/Shanhe/Maps/L_CangwuSwordArena`（Zone 2 世界 Boss 苍梧剑冢：八卦剑坛 + 6 根残柱 + 18.5m 倾插巨剑碑 + 悬崖残亭 + 6 株绝壁苍松 + 云海峰群 + 玄冥剑主 Boss）
+- `Config/DefaultGame.ini` & `Config/DefaultInput.ini`：版本 `0.6.0`，键位绑定（WASD + 360° 鼠标视角 + 滚轮缩放 + Q/Shift/Space 闪避轻功 + 1-4 武学技能 + V 镜头预设 + C 回正 + Alt 切换光标）。
+- `ArtSource/`：由 Blender MCP 管线输出的原始 FBX/GLB 资产源目录：
+  - `ArtSource/Characters/`：骨骼角色与动画（导入为 SkeletalMesh + Animation）
+  - `ArtSource/Environment/`：清溪村建筑/植被/石景（导入为 Nanite StaticMesh）
+  - `ArtSource/ModularKit/`：苍梧剑冢 6 套模块化组件（导入至 `/Game/Shanhe/ModularKit/` 为 Nanite StaticMesh）
+- `Scripts/ue5_build_world.py`：幂等 UE 5.9 Python 构建脚本（支持时间戳自动增量重导），一键导入 `ArtSource/` 资产并生成/保存 `L_QingxiVillage.umap` 与 `L_CangwuSwordArena.umap`。
+- `Scripts/ue5_mmo_live_test.py`：可在 UE 5.9 Python 内部或独立 Python 3 运行的实时 MMO 客户端桥接脚本，直连 `127.0.0.1:7891`。
+- `Source_MMO_Ref/`：完整对齐 Rust 协议 `0x0001..0x0108` 的 UE 5.9 C++ 参考源码（`ShanheNetProtocol.h`、`ShanheMmoNetSubsystem.h/.cpp`、`ShanheOrbitCharacter.h/.cpp`），当本机配置 MSVC/Visual Studio 后可直接迁入 `Source/ShanheMMO/` 编译启用。
+
+## 快速工作流
+
+### 1. Headless 自动化导入资产 & 构建清溪村关卡
+```powershell
+& 'G:\反重力\游戏\游戏引擎\Epic Games Launcher\UE_5.9\Engine\Binaries\Win64\UnrealEditor-Cmd.exe' `
+  'g:\反重力\游戏\godogen-shanhe-fe-master\ue5_mmoarpg\ShanheMMO.uproject' `
+  -run=pythonscript `
+  -script='g:\反重力\游戏\godogen-shanhe-fe-master\ue5_mmoarpg\Scripts\ue5_build_world.py' `
+  -unattended -nop4 -nosplash -NullRHI
+```
+执行完成后，将在控制台输出 `UE5_BUILD_WORLD_OK assets=<N> qingxi_actors=<M1> cangwu_actors=<M2> maps=/Game/Shanhe/Maps/L_QingxiVillage,/Game/Shanhe/Maps/L_CangwuSwordArena` 并保存真实 `.umap` / `.uasset`。
+
+### 2. 启动 UE 5.9 编辑器 & 连接 UE MCP (`@runreal/unreal-mcp`)
+1. 双击运行 `启动_UE5编辑器.bat`。
+2. 编辑器加载后自动监听 Python Remote Execution（`239.0.0.1:6766`），`@runreal/unreal-mcp` 即可直接查询/编辑当前关卡 Actor、蓝图与材质。
+3. 当 Blender MCP 导出新 FBX 到 `ArtSource/` 后，既可重跑 Headless 命令，也可直接在 UE MCP 中执行 `Scripts/ue5_build_world.py` 增量导入。
+
+### 3. 启动 Rust 20Hz 权威 MMO 服务器 & 联调
+1. 双击运行 `启动_MMO服务器.bat`（监听 `0.0.0.0:7891`）。
+2. 运行实时协议验证：
+```powershell
+& 'G:\反重力\ai软件\Python312\python.exe' `
+  'g:\反重力\游戏\godogen-shanhe-fe-master\ue5_mmoarpg\Scripts\ue5_mmo_live_test.py' `
+  --host 127.0.0.1 --port 7891
+```
+在 UE 5.9 编辑器内执行时传入 `--sync-ue` 或调用 `run_live_smoke(sync_ue=True)`，即可将服务器实时实体同步为关卡内标记 Actor。
