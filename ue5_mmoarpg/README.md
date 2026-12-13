@@ -80,3 +80,9 @@ python ue5_mmoarpg/Scripts/test_data_migration.py
   --host 127.0.0.1 --port 7891
 ```
 在 UE 5.9 编辑器内执行时传入 `--sync-ue` 或调用 `run_live_smoke(sync_ue=True)`，即可将服务器实时实体同步为关卡内标记 Actor。
+
+### 4. Android (arm64 ASTC) 一键出包（Windows 开发机）
+Android 专用配置位于 `Config/Android/AndroidEngine.ini`（独立关闭 Lumen / VSM / Nanite / 体积云并启用 Vulkan + ES3.1 兜底、单 APK 内置 pak，不影响桌面画质）及 `Config/Android/AndroidInput.ini`。
+- 双击 `打包_Android.bat` 出 **Development 测试包**（先跑 `DataValidation`，再用 `RunUAT.bat BuildCookRun` 输出至 `ue5_mmoarpg\Builds\Android_ASTC\`）；
+- 命令行传参 `打包_Android.bat Shipping` 出 **Shipping 正式包**；
+- 手机连接 USB 后执行 `adb install -r ue5_mmoarpg\Builds\Android_ASTC\*.apk` 实机测试。

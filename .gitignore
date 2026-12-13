@@ -12,11 +12,13 @@ codex-run*.log
 # UE 5.9 缓存与构建
 build/
 ue5_mmoarpg/Binaries/
+ue5_mmoarpg/Builds/
 ue5_mmoarpg/DerivedDataCache/
 ue5_mmoarpg/Intermediate/
 ue5_mmoarpg/Saved/
 ue5_mmoarpg/.vs/
 ue5_mmoarpg/*.sln
+ue5_mmoarpg/*.slnx
 
 # Rust MMO 服务器
 server_rust/target/
