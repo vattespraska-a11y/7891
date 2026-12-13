@@ -1,5 +1,5 @@
 // Copyright (c) Shanhe Studio. All Rights Reserved.
-// Reference UE 5.9 C++ Wire Protocol matching `unity_mmoarpg/server_rust/src/protocol.rs` 1:1.
+// Reference UE 5.9 C++ Wire Protocol matching `server_rust/src/protocol.rs` 1:1.
 // Frame format: [uint32 BodyLenLE][uint16 OpcodeLE][Payload...], BodyLen = 2 + Payload.Num().
 
 #pragma once

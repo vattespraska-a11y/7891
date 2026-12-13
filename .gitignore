@@ -7,25 +7,19 @@ godot-gdscript.md
 cc-run*.log
 codex-run*.log
 
-# Godot 缓存与构建
-.godot/
+# UE 5.9 缓存与构建
 build/
-rust_core/target/
-unity_mmoarpg/server_rust/target/
-unity_mmoarpg/server_rust/save_data/
-save_data/
-unity_mmoarpg/client_unity/Library/
-unity_mmoarpg/client_unity/Temp/
-unity_mmoarpg/client_unity/Obj/
-unity_mmoarpg/client_unity/Logs/
-unity_mmoarpg/client_unity/UserSettings/
-unity_mmoarpg/client_unity/Builds/
 ue5_mmoarpg/Binaries/
 ue5_mmoarpg/DerivedDataCache/
 ue5_mmoarpg/Intermediate/
 ue5_mmoarpg/Saved/
 ue5_mmoarpg/.vs/
 ue5_mmoarpg/*.sln
+
+# Rust MMO 服务器
+server_rust/target/
+server_rust/save_data/
+save_data/
 override.cfg
 generated/
 /tripo-out
@@ -46,4 +40,3 @@ docs/ref-characters-v3*
 *.p12
 *.pem
 *.key
-export_presets.local.cfg

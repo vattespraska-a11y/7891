@@ -2,7 +2,7 @@
 """
 《山河剑行》 UE 5.9 Python MMO 实时网络桥接与联调脚本 (ue5_mmo_live_test.py)
 
-严格对齐 Rust 20Hz 权威 MMO 服务器 (`unity_mmoarpg/server_rust/src/protocol.rs`):
+严格对齐 Rust 20Hz 权威 MMO 服务器 (`server_rust/src/protocol.rs`):
   - TCP 地址默认 127.0.0.1:7891
   - Little-Endian 二进制分帧: [u32 body_len_le][u16 opcode_le][payload...]
   - 完整实现客户端 0x0001..0x0008 与服务端 0x0101..0x0108 协议编解码。

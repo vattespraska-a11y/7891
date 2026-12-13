@@ -1,9 +1,0 @@
-[source.crates-io]
-replace-with = 'ustc'
-
-[source.ustc]
-registry = 'sparse+https://mirrors.ustc.edu.cn/crates.io-index/'
-
-[target.x86_64-pc-windows-gnu]
-linker = 'G:\反重力\ai软件\rust\rustup\toolchains\stable-x86_64-pc-windows-gnu\lib\rustlib\x86_64-pc-windows-gnu\bin\rust-lld.exe'
-rustflags = ["-C", "linker-flavor=ld.lld", "-C", "link-self-contained=yes", "-C", "target-feature=+crt-static"]

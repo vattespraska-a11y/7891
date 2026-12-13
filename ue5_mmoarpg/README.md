@@ -1,6 +1,6 @@
 # 《山河剑行》 Unreal Engine 5.9 MMOARPG 客户端 (`ue5_mmoarpg`)
 
-本目录是《山河剑行》基于 **Unreal Engine 5.9.0**、**UE MCP (`@runreal/unreal-mcp`)** 与 **Blender 5.3 MCP** 管线构建的国风武侠 3D MMOARPG 工程，复用同一套 Rust 20Hz 权威 MMO 服务器（`unity_mmoarpg/server_rust/target/release/shanhe_mmo_server.exe`，二进制协议 `0x0001..0x0108`）。
+本目录是《山河剑行》基于 **Unreal Engine 5.9.0**、**UE MCP (`@runreal/unreal-mcp`)** 与 **Blender 5.3 MCP** 管线构建的国风武侠 3D MMOARPG 工程，复用同一套 Rust 20Hz 权威 MMO 服务器（`server_rust/target/release/shanhe_mmo_server.exe`，二进制协议 `0x0001..0x0108`）。
 
 ## 目录结构
 - `ShanheMMO.uproject`：纯 Blueprint / Python 零编译门槛 UE 5.9 工程（直接双击或运行 `启动_UE5编辑器.bat` 即可无弹窗打开），已启用 `PythonScriptPlugin`、`EditorScriptingUtilities`、`EnhancedInput`、`Interchange`、`InterchangeEditor`、`InterchangeAssets`。
