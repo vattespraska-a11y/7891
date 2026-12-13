@@ -22,7 +22,12 @@
   - `ue5_import_data_and_media.py`：UE 5.9 Headless 素材与数据表导入脚本（导入 `assets/{portraits,icons,audio,fonts}` 至 `/Game/Shanhe/{UI,Audio}`，并在 C++ 模块启用后导入 `DataTables/DT_*.json` 至 `/Game/Shanhe/Data/`）。
   - `enable_cpp_module.py`：一键将 `Source_MMO_Ref/` 装配为 `Source/ShanheMMO/` 并注册模块（需 Visual Studio / MSVC，默认 dry-run，加 `--apply` 生效）。
   - `ue5_mmo_live_test.py`：可在 UE 5.9 Python 内部或独立 Python 3 运行的实时 MMO 客户端桥接脚本，直连 `127.0.0.1:7891`。
-- `Source_MMO_Ref/`：完整 UE 5.9 C++ 模块参考源码（含 `ShanheMMO.Build.cs`、`Target.cs`、`ShanheDataTables.h` 11 个 `FTableRowBase` 结构体、`ShanheNetProtocol.h`、`ShanheMmoNetSubsystem.h/.cpp`、`ShanheOrbitCharacter.h/.cpp`）。
+- `Source_MMO_Ref/`：完整 UE 5.9 C++ 模块参考源码：
+  - 模块与构建：`ShanheMMO.Build.cs`、`ShanheMMO.Target.cs`、`ShanheMMOEditor.Target.cs`、`ShanheMMO.h/.cpp`
+  - 数据表结构体：`ShanheDataTables.h`（11 个 `FTableRowBase` 结构体，与 `DataTables/DT_*.json` 1:1 对齐）
+  - 核心玩法子系统：`ShanheSaveSubsystem.h/.cpp`（原子落盘 `.tmp → 回读校验 → .bak → 改名` 与版本迁移）、`ShanheDialogueSubsystem.h/.cpp`（三值逻辑条件求值、结束提交事务与隐藏传闻匹配）、`ShanheEncounterSubsystem.h/.cpp`（区域权重机缘与境界成长）
+  - MMO 网络与角色：`ShanheNetProtocol.h`、`ShanheMmoNetSubsystem.h/.cpp`、`ShanheOrbitCharacter.h/.cpp`
+  - 自动化测试：`ShanheCoreTests.cpp`（`UnrealEditor-Cmd ... -ExecCmds="Automation RunTest ShanheMMO;Quit"`）
 
 ## 快速工作流
 

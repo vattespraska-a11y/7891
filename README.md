@@ -34,11 +34,12 @@
 | `v0.7.1-ue5-playable` | UE 5.9 | 可玩版本：`BP_ShanhePlayer`、`BP_ShanheGameMode`、八卦剑坛碰撞 |
 | `v0.7.1-archive-all` | 全部 | 弃用前完整快照（含 Godot 与 Unity 全部文件） |
 | `v0.7.2-ue-only` | UE 5.9 only | 移除 Godot 工程与 Unity 客户端；Rust 服务器迁至根目录 `server_rust/` |
-| **v0.7.3（main）** | **UE 5.9 only** | 清理 `res://` 与 `.gdignore`；完成 11 张 UE DataTable 导出与 9/9 离线契约校验；补齐 `Source_MMO_Ref/` 完整 C++ 模块与 `ue5_import_data_and_media.py` 导入脚本 |
+| `v0.7.3-ue-data` | UE 5.9 only | 清理 `res://` 与 `.gdignore`；完成 11 张 UE DataTable 导出与离线契约校验；补齐 `Source_MMO_Ref/` 模块脚手架与导入脚本 |
+| **v0.7.4（main）** | **UE 5.9 only** | 实现 UE 5.9 C++ 核心子系统（原子存档 `ShanheSaveSubsystem`、三值逻辑对话 `ShanheDialogueSubsystem`、机缘成长 `ShanheEncounterSubsystem`）及 C++ 自动化测试 `ShanheCoreTests.cpp` |
 
 ## 待办
 
 - 在 Windows 开发机运行 `ue5_import_data_and_media.py`，将立绘/图标/音频/字体与 11 张 DataTable 导入 UE 内容目录。
-- 安装 Visual Studio / MSVC 后，运行 `python ue5_mmoarpg/Scripts/enable_cpp_module.py --apply` 并编译 `ShanheMMOEditor`，启用 C++ 网络子系统与 DataTable 结构体。
-- 基于 DataTable 在 UE 中实现对话 UI（UMG）、机缘交互与本地/服务器存档。
+- 安装 Visual Studio / MSVC 后，运行 `python ue5_mmoarpg/Scripts/enable_cpp_module.py --apply`，编译 `ShanheMMOEditor` 并执行 Headless 自动化测试 `Automation RunTest ShanheMMO;Quit`。
+- 基于上述 C++ 子系统在 UE 中接入 UMG 对话框、机缘提示与存档菜单。
 - Android 打包改走 UE（Android SDK/NDK 已在本机工具目录）。

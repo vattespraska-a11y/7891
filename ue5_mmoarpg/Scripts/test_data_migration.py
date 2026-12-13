@@ -188,7 +188,26 @@ def run_all_checks() -> None:
             )
     passed += 1
 
-    # 9. Python 脚本语法编译检查
+    # 9. C++ 头文件反射规范静态自检（generated.h 末位、GENERATED_BODY、SHANHEMMO_API）
+    cpp_ref_dir = UE_PROJECT_DIR / "Source_MMO_Ref"
+    cpp_headers = sorted(cpp_ref_dir.glob("*.h"))
+    assert len(cpp_headers) >= 6, f"Expected >= 6 C++ headers in {cpp_ref_dir}"
+    for hdr in cpp_headers:
+        src = hdr.read_text(encoding="utf-8")
+        assert "res://" not in src, f"Found Godot res:// in {hdr}"
+        if re.search(r"\b(UCLASS|USTRUCT|UENUM)\s*\(", src):
+            includes = re.findall(r'^\s*#include\s+"([^"]+)"', src, re.M)
+            expected_gen = f"{hdr.stem}.generated.h"
+            assert includes and includes[-1] == expected_gen, (
+                f"{hdr.name}: last #include must be {expected_gen}, got {includes[-1] if includes else 'none'}"
+            )
+        if re.search(r"\b(UCLASS|USTRUCT)\s*\(", src):
+            assert "GENERATED_BODY()" in src, f"{hdr.name}: missing GENERATED_BODY()"
+        for cls_m in re.finditer(r"UCLASS\([^\)]*\)\s*class\s+([^\s{]+)", src):
+            assert cls_m.group(1) == "SHANHEMMO_API", f"{hdr.name}: UCLASS missing SHANHEMMO_API"
+    passed += 1
+
+    # 10. Python 脚本语法编译检查
     py_files = sorted(SCRIPT_DIR.glob("*.py"))
     for pf in py_files:
         py_compile.compile(str(pf), doraise=True)
@@ -197,7 +216,7 @@ def run_all_checks() -> None:
     print(
         f"UE5_DATA_MIGRATION_TESTS_OK checks={passed}/{passed} "
         f"tables={len(tables)} dialogues={len(dialogues)} nodes={len(nodes)} "
-        f"py_scripts={len(py_files)}"
+        f"cpp_headers={len(cpp_headers)} py_scripts={len(py_files)}"
     )
 
 
