@@ -285,7 +285,15 @@ def spawn_static_mesh_actor(actor_subsys, mesh_asset, label: str, loc, rot=(0.0,
 
 
 def spawn_skeletal_mesh_actor(actor_subsys, sk_asset, label: str, loc, rot=(0.0, 0.0, 0.0), scale=(1.0, 1.0, 1.0), folder: str = ""):
-    actor = spawn_actor(actor_subsys, unreal.SkeletalMeshActor, label, loc, rot, scale, folder)
+    eff_scale = list(scale)
+    try:
+        full_h = float(sk_asset.get_bounds().box_extent.z) * 2.0
+        if full_h > 400.0:
+            norm = 172.0 / full_h
+            eff_scale = [eff_scale[0] * norm, eff_scale[1] * norm, eff_scale[2] * norm]
+    except Exception:
+        pass
+    actor = spawn_actor(actor_subsys, unreal.SkeletalMeshActor, label, loc, rot, tuple(eff_scale), folder)
     if actor is None:
         return None
     comp = actor.skeletal_mesh_component
@@ -779,13 +787,13 @@ def build_cangwu_sword_arena_level() -> int:
             if spawn_static_mesh_actor(actor_subsys, m_pine[1], lbl, loc, rot, scl, None, "Foliage"):
                 spawned_count += 1
 
-    # 9. Gameplay: PlayerStart, Hero_Shenyan facing altar, World Boss Boss_Xuanming (liheng 1.5x) at altar center
-    if spawn_actor(actor_subsys, unreal.PlayerStart, "PlayerStart_CangwuAltar", (-760.0, 0.0, 165.0), (0.0, 0.0, 0.0), folder="Gameplay"):
+    # 9. Gameplay: PlayerStart safely on solid altar surface, showcase Hero_Shenyan offset with no overlap, World Boss Boss_Xuanming at center
+    if spawn_actor(actor_subsys, unreal.PlayerStart, "PlayerStart_CangwuAltar", (-560.0, 0.0, 225.0), (0.0, 0.0, 0.0), folder="Gameplay"):
         spawned_count += 1
 
     hit_shenyan = pick_matching(char_skeletal, ["shenyan"])
     if hit_shenyan:
-        if spawn_skeletal_mesh_actor(actor_subsys, hit_shenyan[1], "Hero_Shenyan", (-460.0, -35.0, 116.0), (0.0, 0.0, 0.0), (1.0, 1.0, 1.0), "Characters"):
+        if spawn_skeletal_mesh_actor(actor_subsys, hit_shenyan[1], "Hero_Shenyan", (-320.0, -340.0, 116.0), (0.0, 32.0, 0.0), (1.0, 1.0, 1.0), "Characters"):
             spawned_count += 1
 
     hit_boss = pick_matching(char_skeletal, ["liheng"])

@@ -31,10 +31,22 @@
 ```
 执行完成后，将在控制台输出 `UE5_BUILD_WORLD_OK assets=<N> qingxi_actors=<M1> cangwu_actors=<M2> maps=/Game/Shanhe/Maps/L_QingxiVillage,/Game/Shanhe/Maps/L_CangwuSwordArena` 并保存真实 `.umap` / `.uasset`。
 
-### 2. 启动 UE 5.9 编辑器 & 连接 UE MCP (`@runreal/unreal-mcp`)
-1. 双击运行 `启动_UE5编辑器.bat`。
-2. 编辑器加载后自动监听 Python Remote Execution（`239.0.0.1:6766`），`@runreal/unreal-mcp` 即可直接查询/编辑当前关卡 Actor、蓝图与材质。
-3. 当 Blender MCP 导出新 FBX 到 `ArtSource/` 后，既可重跑 Headless 命令，也可直接在 UE MCP 中执行 `Scripts/ue5_build_world.py` 增量导入。
+### 2. 启动 UE 5.9 编辑器、Alt+P 立即实机游玩 & 连接 UE MCP (`@runreal/unreal-mcp`)
+1. 双击运行 `启动_UE5编辑器.bat`，默认打开主城 `/Game/Shanhe/Maps/L_QingxiVillage`（也可在 Content Browser 中打开 `/Game/Shanhe/Maps/L_CangwuSwordArena` 苍梧剑冢）。
+2. 按 **`Alt + P`** 进入 Play-In-Editor（PIE）即可直接操控 73k 面三视图精修主角 **沈砚 (`BP_ShanhePlayer`)** 实机游玩（由 `BP_ShanheGameMode` + `BP_ThirdPersonPlayerController` + Enhanced Input 自动驱动）：
+   - `W / A / S / D`：角色全向自由奔跑（移速 `520 cm/s`，自动朝向移动方向）
+   - `鼠标移动`：360° 第三人称运镜（弹簧臂 `460 cm`、柔顺相机延迟）
+   - `Space`：跳跃（支持在清溪村广场及苍梧剑冢八卦坛石阶上自由跳跃探索）
+   - `Shift + F1` / `Esc`：释放鼠标 / 退出 PIE
+3. 编辑器加载后自动监听 Python Remote Execution（`239.0.0.1:6766`），`@runreal/unreal-mcp` 即可直接查询/编辑当前关卡 Actor、蓝图与材质。
+4. 若需重建可玩蓝图或校准出生点，可随时运行：
+```powershell
+& 'G:\反重力\游戏\游戏引擎\Epic Games Launcher\UE_5.9\Engine\Binaries\Win64\UnrealEditor-Cmd.exe' `
+  'g:\反重力\游戏\godogen-shanhe-fe-master\ue5_mmoarpg\ShanheMMO.uproject' `
+  -run=pythonscript `
+  -script='g:\反重力\游戏\godogen-shanhe-fe-master\ue5_mmoarpg\Scripts\ue5_setup_playable_bp.py' `
+  -unattended -nop4 -nosplash -NullRHI
+```
 
 ### 3. 启动 Rust 20Hz 权威 MMO 服务器 & 联调
 1. 双击运行 `启动_MMO服务器.bat`（监听 `0.0.0.0:7891`）。

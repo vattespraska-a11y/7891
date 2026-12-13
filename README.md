@@ -7,7 +7,8 @@
 > | --- | --- | --- | --- |
 > | **`v0.5.0-godot`** | Godot 4.7.2 + Rust GDExtension | 根目录 `project.godot` / `山河剑行启动器.exe` | 高模仙侠、RX590 渲染修复、3D 鼠标视角、10/10 门禁、23/23 属性测试、17/17 形式化证明 |
 > | **`v0.6.0-unity-mmo`** | Unity 6.7 (URP) + Rust 20Hz MMO 服务端 | `unity_mmoarpg/` | 独立 MMOARPG 垂直切片、C#↔Rust 6/6 二进制联调、32 并发压测、`unity-mcp` |
-> | **`v0.7.0-ue5-mmo`** | **Unreal Engine 5.9 (Lumen + Nanite)** | `ue5_mmoarpg/ShanheMMO.uproject` | **当前主线**：Nano Banana 三视图 73k 沈砚、6 套 Nanite 苍梧剑坛模块、双 `.umap` 关卡、UE MCP (`unreal-mcp`) |
+> | **`v0.7.0-ue5-mmo`** | Unreal Engine 5.9 (Lumen + Nanite) | `ue5_mmoarpg/ShanheMMO.uproject` | UE 5.9 迁移首版：Nano Banana 三视图 73k 沈砚、6 套 Nanite 苍梧剑坛模块、双 `.umap` 关卡、UE MCP (`unreal-mcp`) |
+| **`v0.7.1-ue5-playable`** | **Unreal Engine 5.9（当前主线）** | `ue5_mmoarpg/启动_UE5编辑器.bat` | **可玩版本**：`BP_ShanhePlayer`（172cm 精准尺度 + 360° 弹簧臂相机 + Enhanced Input WASD/鼠标/跳跃）、`BP_ShanheGameMode`、八卦剑坛复杂碰撞 |
 
 ---
 
