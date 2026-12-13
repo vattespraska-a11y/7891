@@ -1,0 +1,162 @@
+[
+  {
+    "Name": "Lv_01",
+    "Level": 1,
+    "Realm": "引气",
+    "XpToNext": 10,
+    "LevelBandId": "1-10",
+    "LevelBandLabel": "初窥门径"
+  },
+  {
+    "Name": "Lv_02",
+    "Level": 2,
+    "Realm": "引气",
+    "XpToNext": 14,
+    "LevelBandId": "1-10",
+    "LevelBandLabel": "初窥门径"
+  },
+  {
+    "Name": "Lv_03",
+    "Level": 3,
+    "Realm": "引气",
+    "XpToNext": 19,
+    "LevelBandId": "1-10",
+    "LevelBandLabel": "初窥门径"
+  },
+  {
+    "Name": "Lv_04",
+    "Level": 4,
+    "Realm": "凝息",
+    "XpToNext": 25,
+    "LevelBandId": "1-10",
+    "LevelBandLabel": "初窥门径"
+  },
+  {
+    "Name": "Lv_05",
+    "Level": 5,
+    "Realm": "凝息",
+    "XpToNext": 32,
+    "LevelBandId": "1-10",
+    "LevelBandLabel": "初窥门径"
+  },
+  {
+    "Name": "Lv_06",
+    "Level": 6,
+    "Realm": "凝息",
+    "XpToNext": 40,
+    "LevelBandId": "1-10",
+    "LevelBandLabel": "初窥门径"
+  },
+  {
+    "Name": "Lv_07",
+    "Level": 7,
+    "Realm": "开脉",
+    "XpToNext": 49,
+    "LevelBandId": "1-10",
+    "LevelBandLabel": "初窥门径"
+  },
+  {
+    "Name": "Lv_08",
+    "Level": 8,
+    "Realm": "开脉",
+    "XpToNext": 59,
+    "LevelBandId": "1-10",
+    "LevelBandLabel": "初窥门径"
+  },
+  {
+    "Name": "Lv_09",
+    "Level": 9,
+    "Realm": "开脉",
+    "XpToNext": 70,
+    "LevelBandId": "1-10",
+    "LevelBandLabel": "初窥门径"
+  },
+  {
+    "Name": "Lv_10",
+    "Level": 10,
+    "Realm": "归元",
+    "XpToNext": 82,
+    "LevelBandId": "1-10",
+    "LevelBandLabel": "初窥门径"
+  },
+  {
+    "Name": "Lv_11",
+    "Level": 11,
+    "Realm": "归元",
+    "XpToNext": 95,
+    "LevelBandId": "11-20",
+    "LevelBandLabel": "渐入佳境"
+  },
+  {
+    "Name": "Lv_12",
+    "Level": 12,
+    "Realm": "归元",
+    "XpToNext": 109,
+    "LevelBandId": "11-20",
+    "LevelBandLabel": "渐入佳境"
+  },
+  {
+    "Name": "Lv_13",
+    "Level": 13,
+    "Realm": "化劲",
+    "XpToNext": 124,
+    "LevelBandId": "11-20",
+    "LevelBandLabel": "渐入佳境"
+  },
+  {
+    "Name": "Lv_14",
+    "Level": 14,
+    "Realm": "化劲",
+    "XpToNext": 140,
+    "LevelBandId": "11-20",
+    "LevelBandLabel": "渐入佳境"
+  },
+  {
+    "Name": "Lv_15",
+    "Level": 15,
+    "Realm": "化劲",
+    "XpToNext": 157,
+    "LevelBandId": "11-20",
+    "LevelBandLabel": "渐入佳境"
+  },
+  {
+    "Name": "Lv_16",
+    "Level": 16,
+    "Realm": "通玄",
+    "XpToNext": 175,
+    "LevelBandId": "11-20",
+    "LevelBandLabel": "渐入佳境"
+  },
+  {
+    "Name": "Lv_17",
+    "Level": 17,
+    "Realm": "通玄",
+    "XpToNext": 194,
+    "LevelBandId": "11-20",
+    "LevelBandLabel": "渐入佳境"
+  },
+  {
+    "Name": "Lv_18",
+    "Level": 18,
+    "Realm": "通玄",
+    "XpToNext": 214,
+    "LevelBandId": "11-20",
+    "LevelBandLabel": "渐入佳境"
+  },
+  {
+    "Name": "Lv_19",
+    "Level": 19,
+    "Realm": "观海",
+    "XpToNext": 235,
+    "LevelBandId": "11-20",
+    "LevelBandLabel": "渐入佳境"
+  },
+  {
+    "Name": "Lv_20",
+    "Level": 20,
+    "Realm": "观海",
+    "XpToNext": 0,
+    "LevelBandId": "11-20",
+    "LevelBandLabel": "渐入佳境"
+  }
+]

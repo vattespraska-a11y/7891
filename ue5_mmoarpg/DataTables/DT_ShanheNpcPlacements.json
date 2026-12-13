@@ -1,0 +1,42 @@
+[
+  {
+    "Name": "village",
+    "RegionId": "village",
+    "NpcCount": 4
+  },
+  {
+    "Name": "farmland",
+    "RegionId": "farmland",
+    "NpcCount": 2
+  },
+  {
+    "Name": "bamboo",
+    "RegionId": "bamboo",
+    "NpcCount": 2
+  },
+  {
+    "Name": "brook",
+    "RegionId": "brook",
+    "NpcCount": 2
+  },
+  {
+    "Name": "mountain_road",
+    "RegionId": "mountain_road",
+    "NpcCount": 2
+  },
+  {
+    "Name": "gate",
+    "RegionId": "gate",
+    "NpcCount": 2
+  },
+  {
+    "Name": "cliff",
+    "RegionId": "cliff",
+    "NpcCount": 2
+  },
+  {
+    "Name": "shrine",
+    "RegionId": "shrine",
+    "NpcCount": 2
+  }
+]

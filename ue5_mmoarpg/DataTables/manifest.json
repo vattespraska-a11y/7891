@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "engine": "UnrealEngine 5.9",
+  "sourceDir": "data/",
+  "tables": {
+    "DT_ShanheGrowth": 20,
+    "DT_ShanheEncounters": 42,
+    "DT_ShanheNpcIdentities": 8,
+    "DT_ShanheNpcPersonalities": 3,
+    "DT_ShanheNpcPlacements": 8,
+    "DT_ShanheRegions": 16,
+    "DT_ShanheHiddenDialogues": 11,
+    "DT_ShanheDialogueSpeakers": 10,
+    "DT_ShanheDialoguePoints": 20,
+    "DT_ShanheDialogues": 83,
+    "DT_ShanheDialogueNodes": 229
+  }
+}

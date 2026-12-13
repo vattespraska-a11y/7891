@@ -1,0 +1,832 @@
+[
+  {
+    "Name": "zhou_main_offer",
+    "Chapter": "ch1",
+    "TriggerScene": "village",
+    "TriggerPoint": "village.zhoubo",
+    "EntryNodeId": "zmo_01",
+    "bReplayable": false,
+    "ConditionsJson": "[{\"quest\":\"main.zhouCommission\",\"equals\":\"notAccepted\"}]",
+    "DesignNote": "主线委托接取（台词新增待审；zmo_05 取自 gameplay-spec §5 的提示建议）"
+  },
+  {
+    "Name": "bc_zhou_invite",
+    "Chapter": "ch1",
+    "TriggerScene": "village",
+    "TriggerPoint": "village.zhoubo",
+    "EntryNodeId": "bzi_01",
+    "bReplayable": false,
+    "ConditionsJson": "[{\"quest\":\"main.zhouCommission\",\"equals\":\"accepted\"},{\"quest\":\"side.bambooCompanions\",\"equals\":\"available\"}]",
+    "DesignNote": "竹影同路①：available→accepted。排在交付之前，避免先交付导致支线被 legacyClosed"
+  },
+  {
+    "Name": "zhou_main_deliver",
+    "Chapter": "ch1",
+    "TriggerScene": "village",
+    "TriggerPoint": "village.zhoubo",
+    "EntryNodeId": "zmd_01",
+    "bReplayable": false,
+    "ConditionsJson": "[{\"quest\":\"main.zhouCommission\",\"equals\":\"accepted\"},{\"flag\":\"battle.liheng.won\",\"equals\":true}]",
+    "DesignNote": "主线交付（新增待审）。原任务奖励由原流程发放，本数据不授奖"
+  },
+  {
+    "Name": "zhou_main_progress",
+    "Chapter": "ch1",
+    "TriggerScene": "village",
+    "TriggerPoint": "village.zhoubo",
+    "EntryNodeId": "zmp_01",
+    "bReplayable": true,
+    "ConditionsJson": "[{\"quest\":\"main.zhouCommission\",\"equals\":\"accepted\"}]",
+    "DesignNote": "主线进行中重复短台词"
+  },
+  {
+    "Name": "bc_finale",
+    "Chapter": "ch1",
+    "TriggerScene": "village",
+    "TriggerPoint": "village.zhoubo",
+    "EntryNodeId": "bcf_01",
+    "bReplayable": false,
+    "ConditionsJson": "[{\"quest\":\"main.zhouCommission\",\"equals\":\"delivered\"},{\"quest\":\"side.bambooCompanions\",\"equals\":\"ready\"}]",
+    "DesignNote": "竹影同路④收束：ready→completed，唯一结算点；奖励提示由运行时在一致性保存成功后显示"
+  },
+  {
+    "Name": "bc_finale_replay",
+    "Chapter": "ch1",
+    "TriggerScene": "village",
+    "TriggerPoint": "village.zhoubo",
+    "EntryNodeId": "bfr_01",
+    "bReplayable": true,
+    "ConditionsJson": "[{\"quest\":\"main.zhouCommission\",\"equals\":\"delivered\"},{\"quest\":\"side.bambooCompanions\",\"equals\":\"completed\"}]",
+    "DesignNote": "completed 可重播结尾：无 effects，不授奖、不弹获奖提示"
+  },
+  {
+    "Name": "zhou_side_pending_girl",
+    "Chapter": "ch1",
+    "TriggerScene": "village",
+    "TriggerPoint": "village.zhoubo",
+    "EntryNodeId": "zsg_01",
+    "bReplayable": true,
+    "ConditionsJson": "[{\"quest\":\"main.zhouCommission\",\"equals\":\"delivered\"},{\"quest\":\"side.bambooCompanions\",\"equals\":\"accepted\"}]",
+    "DesignNote": "主线已交付但支线未见少女（已接支线允许补对话）"
+  },
+  {
+    "Name": "zhou_side_pending_monk",
+    "Chapter": "ch1",
+    "TriggerScene": "village",
+    "TriggerPoint": "village.zhoubo",
+    "EntryNodeId": "zsm_01",
+    "bReplayable": true,
+    "ConditionsJson": "[{\"quest\":\"main.zhouCommission\",\"equals\":\"delivered\"},{\"quest\":\"side.bambooCompanions\",\"in\":[\"girlMet\",\"bothMet\"]}]",
+    "DesignNote": "主线已交付、支线待见僧人。bothMet+已交付会被归并为 ready，此处 bothMet 仅作保险"
+  },
+  {
+    "Name": "zhou_legacy_closed",
+    "Chapter": "ch1",
+    "TriggerScene": "village",
+    "TriggerPoint": "village.zhoubo",
+    "EntryNodeId": "zlc_01",
+    "bReplayable": true,
+    "ConditionsJson": "[{\"quest\":\"main.zhouCommission\",\"equals\":\"delivered\"},{\"quest\":\"side.bambooCompanions\",\"equals\":\"legacyClosed\"}]",
+    "DesignNote": "legacyClosed：仅显示旧事已结，无补奖"
+  },
+  {
+    "Name": "zhou_idle",
+    "Chapter": "ch1",
+    "TriggerScene": "village",
+    "TriggerPoint": "village.zhoubo",
+    "EntryNodeId": "zid_01",
+    "bReplayable": true,
+    "ConditionsJson": "[]",
+    "DesignNote": "兜底：主线未知/支线停用等任何未匹配情况"
+  },
+  {
+    "Name": "bc_girl_meet",
+    "Chapter": "ch1",
+    "TriggerScene": "bamboo",
+    "TriggerPoint": "bamboo.linzhaowan",
+    "EntryNodeId": "bgm_01",
+    "bReplayable": false,
+    "ConditionsJson": "[{\"quest\":\"side.bambooCompanions\",\"equals\":\"accepted\"}]",
+    "DesignNote": "竹影同路②：accepted→girlMet。两个选项汇合，不影响结果；药包仅作台词背景"
+  },
+  {
+    "Name": "bc_girl_repeat",
+    "Chapter": "ch1",
+    "TriggerScene": "bamboo",
+    "TriggerPoint": "bamboo.linzhaowan",
+    "EntryNodeId": "bgr_01",
+    "bReplayable": true,
+    "ConditionsJson": "[{\"quest\":\"side.bambooCompanions\",\"in\":[\"girlMet\",\"bothMet\",\"ready\"]}]",
+    "DesignNote": "相识后重复短台词"
+  },
+  {
+    "Name": "bc_girl_after",
+    "Chapter": "ch1",
+    "TriggerScene": "bamboo",
+    "TriggerPoint": "bamboo.linzhaowan",
+    "EntryNodeId": "bga_01",
+    "bReplayable": true,
+    "ConditionsJson": "[{\"quest\":\"side.bambooCompanions\",\"equals\":\"completed\"}]",
+    "DesignNote": "支线完成后重复短台词"
+  },
+  {
+    "Name": "girl_stranger",
+    "Chapter": "ch1",
+    "TriggerScene": "bamboo",
+    "TriggerPoint": "bamboo.linzhaowan",
+    "EntryNodeId": "gst_01",
+    "bReplayable": true,
+    "ConditionsJson": "[]",
+    "DesignNote": "兜底：未接支线/legacyClosed/停用时，不透露姓名、不推进"
+  },
+  {
+    "Name": "bc_monk_join",
+    "Chapter": "ch1",
+    "TriggerScene": "village",
+    "TriggerPoint": "village.mingcheng",
+    "EntryNodeId": "bmj_01",
+    "bReplayable": false,
+    "ConditionsJson": "[{\"quest\":\"side.bambooCompanions\",\"equals\":\"girlMet\"}]",
+    "DesignNote": "竹影同路③：girlMet→bothMet。林照晚仅在对话中出场（叙事同行），不生成跟随角色"
+  },
+  {
+    "Name": "bc_monk_wait",
+    "Chapter": "ch1",
+    "TriggerScene": "village",
+    "TriggerPoint": "village.mingcheng",
+    "EntryNodeId": "bmw_01",
+    "bReplayable": true,
+    "ConditionsJson": "[{\"quest\":\"side.bambooCompanions\",\"equals\":\"bothMet\"}]",
+    "DesignNote": "bothMet 且主线未交付"
+  },
+  {
+    "Name": "bc_monk_ready",
+    "Chapter": "ch1",
+    "TriggerScene": "village",
+    "TriggerPoint": "village.mingcheng",
+    "EntryNodeId": "bmr_01",
+    "bReplayable": true,
+    "ConditionsJson": "[{\"quest\":\"side.bambooCompanions\",\"equals\":\"ready\"}]",
+    "DesignNote": "ready：提示回周伯处收束"
+  },
+  {
+    "Name": "bc_monk_after",
+    "Chapter": "ch1",
+    "TriggerScene": "village",
+    "TriggerPoint": "village.mingcheng",
+    "EntryNodeId": "bma_01",
+    "bReplayable": true,
+    "ConditionsJson": "[{\"quest\":\"side.bambooCompanions\",\"equals\":\"completed\"}]",
+    "DesignNote": "支线完成后重复短台词"
+  },
+  {
+    "Name": "monk_idle",
+    "Chapter": "ch1",
+    "TriggerScene": "village",
+    "TriggerPoint": "village.mingcheng",
+    "EntryNodeId": "mid_01",
+    "bReplayable": true,
+    "ConditionsJson": "[]",
+    "DesignNote": "兜底"
+  },
+  {
+    "Name": "liheng_prebattle",
+    "Chapter": "ch1",
+    "TriggerScene": "bamboo",
+    "TriggerPoint": "bamboo.liheng",
+    "EntryNodeId": "lpb_01",
+    "bReplayable": true,
+    "ConditionsJson": "[{\"quest\":\"main.zhouCommission\",\"equals\":\"accepted\"},{\"not\":{\"flag\":\"battle.liheng.won\",\"equals\":true}}]",
+    "DesignNote": "战前：两个选项汇合后开战；失败可再次触发（战斗侧回快照）"
+  },
+  {
+    "Name": "liheng_defeated_idle",
+    "Chapter": "ch1",
+    "TriggerScene": "bamboo",
+    "TriggerPoint": "bamboo.liheng",
+    "EntryNodeId": "ldi_01",
+    "bReplayable": true,
+    "ConditionsJson": "[{\"flag\":\"battle.liheng.won\",\"equals\":true}]",
+    "DesignNote": "若战后厉横仍留在交互点时的重复短台词（是否消失待核实）"
+  },
+  {
+    "Name": "liheng_idle",
+    "Chapter": "ch1",
+    "TriggerScene": "bamboo",
+    "TriggerPoint": "bamboo.liheng",
+    "EntryNodeId": "lid_01",
+    "bReplayable": true,
+    "ConditionsJson": "[]",
+    "DesignNote": "兜底：未接委托时不开战"
+  },
+  {
+    "Name": "liheng_postbattle",
+    "Chapter": "ch1",
+    "TriggerScene": "battle_return",
+    "TriggerPoint": "battle_return.liheng_victory",
+    "EntryNodeId": "lpo_01",
+    "bReplayable": false,
+    "ConditionsJson": "[{\"flag\":\"battle.liheng.won\",\"equals\":true},{\"not\":{\"flag\":\"dlg.liheng.postSeen\",\"equals\":true}}]",
+    "DesignNote": "战后一次性：战斗胜利返回探索时触发；胜利≠交付，不发 questEvent"
+  },
+  {
+    "Name": "ch2_zhou_offer_companions",
+    "Chapter": "ch2",
+    "TriggerScene": "village",
+    "TriggerPoint": "village.zhoubo",
+    "EntryNodeId": "ch2_zc_01",
+    "bReplayable": false,
+    "ConditionsJson": "[{\"quest\":\"main.ch2Herbs\",\"equals\":\"available\"},{\"quest\":\"side.bambooCompanions\",\"equals\":\"completed\"}]",
+    "DesignNote": "M1 主线二接取（第一章支线已完成版）：available→accepted。林照晚已同行过，周伯转述她先走一步。v1.1：结尾加黑屏转场旁白 ch2_zc_07（需开发支持黑屏转场），之后林照晚在竹林隐藏、在山门出现"
+  },
+  {
+    "Name": "ch2_zhou_offer",
+    "Chapter": "ch2",
+    "TriggerScene": "village",
+    "TriggerPoint": "village.zhoubo",
+    "EntryNodeId": "ch2_zo_01",
+    "bReplayable": false,
+    "ConditionsJson": "[{\"quest\":\"main.ch2Herbs\",\"equals\":\"available\"}]",
+    "DesignNote": "M1 主线二接取（通用版：第一章支线未完成/legacyClosed/停用）：available→accepted。不提同行旧事。v1.1：结尾加黑屏转场旁白 ch2_zo_06（需开发支持黑屏转场）；第一章支线可与本章并行"
+  },
+  {
+    "Name": "ch2_zhou_progress",
+    "Chapter": "ch2",
+    "TriggerScene": "village",
+    "TriggerPoint": "village.zhoubo",
+    "EntryNodeId": "ch2_zp_01",
+    "bReplayable": true,
+    "ConditionsJson": "[{\"quest\":\"main.ch2Herbs\",\"in\":[\"accepted\",\"toldByLiheng\",\"stationCleared\"]}]",
+    "DesignNote": "主线二进行中重复短台词（无 effect）"
+  },
+  {
+    "Name": "ch2_zhou_epilogue",
+    "Chapter": "ch2",
+    "TriggerScene": "village",
+    "TriggerPoint": "village.zhoubo",
+    "EntryNodeId": "ch2_ze_01",
+    "bReplayable": true,
+    "ConditionsJson": "[{\"quest\":\"main.ch2Herbs\",\"equals\":\"completed\"}]",
+    "DesignNote": "主线二完成后周伯重复台词（无 effect，不授奖）"
+  },
+  {
+    "Name": "ch2_gate_prebattle_known",
+    "Chapter": "ch2",
+    "TriggerScene": "gate",
+    "TriggerPoint": "gate.liheng",
+    "EntryNodeId": "ch2_gk_01",
+    "bReplayable": true,
+    "ConditionsJson": "[{\"quest\":\"main.ch2Herbs\",\"equals\":\"accepted\"},{\"not\":{\"flag\":\"battle.ch2_thug.won\",\"equals\":true}},{\"quest\":\"side.bambooCompanions\",\"in\":[\"girlMet\",\"bothMet\",\"ready\",\"completed\"]}]",
+    "DesignNote": "M2 战前（已相识版；v1.1 条件放宽为第一章支线 girlMet/bothMet/ready/completed，以支持并行）：林照晚当面质问厉横，打手冲出→startBattle ch2_thug。失败后可再次触发；再战不重播本对话"
+  },
+  {
+    "Name": "ch2_gate_prebattle_new",
+    "Chapter": "ch2",
+    "TriggerScene": "gate",
+    "TriggerPoint": "gate.liheng",
+    "EntryNodeId": "ch2_gn_01",
+    "bReplayable": true,
+    "ConditionsJson": "[{\"quest\":\"main.ch2Herbs\",\"equals\":\"accepted\"},{\"not\":{\"flag\":\"battle.ch2_thug.won\",\"equals\":true}}]",
+    "DesignNote": "M2 战前（初见版：第一章未与林照晚相识/支线停用）。少女自报姓名前用 nameOverride"
+  },
+  {
+    "Name": "ch2_thug_postbattle",
+    "Chapter": "ch2",
+    "TriggerScene": "battle_return",
+    "TriggerPoint": "battle_return.ch2_thug_victory",
+    "EntryNodeId": "ch2_tp_01",
+    "bReplayable": false,
+    "ConditionsJson": "[{\"flag\":\"battle.ch2_thug.won\",\"equals\":true},{\"not\":{\"flag\":\"dlg.ch2.thugPostSeen\",\"equals\":true}}]",
+    "DesignNote": "战后一次性：胜利≠推进主线，不发 questEvent；主线推进在 ch2_gate_liheng_tell"
+  },
+  {
+    "Name": "ch2_gate_liheng_tell",
+    "Chapter": "ch2",
+    "TriggerScene": "gate",
+    "TriggerPoint": "gate.liheng",
+    "EntryNodeId": "ch2_lt_01",
+    "bReplayable": false,
+    "ConditionsJson": "[{\"quest\":\"main.ch2Herbs\",\"equals\":\"accepted\"},{\"flag\":\"battle.ch2_thug.won\",\"equals\":true}]",
+    "DesignNote": "M2 收尾：厉横交代葛三秤与旧驿亭；accepted→toldByLiheng（守卫：battle.ch2_thug.won）"
+  },
+  {
+    "Name": "ch2_station_prebattle",
+    "Chapter": "ch2",
+    "TriggerScene": "yiting",
+    "TriggerPoint": "yiting.gesancheng",
+    "EntryNodeId": "ch2_sp_01",
+    "bReplayable": true,
+    "ConditionsJson": "[{\"quest\":\"main.ch2Herbs\",\"equals\":\"toldByLiheng\"},{\"not\":{\"flag\":\"battle.ch2_gesancheng.won\",\"equals\":true}}]",
+    "DesignNote": "M3 战前：与葛三秤对峙→startBattle ch2_gesancheng。失败可再次触发"
+  },
+  {
+    "Name": "ch2_gesancheng_defeated_idle",
+    "Chapter": "ch2",
+    "TriggerScene": "yiting",
+    "TriggerPoint": "yiting.gesancheng",
+    "EntryNodeId": "ch2_gd_01",
+    "bReplayable": true,
+    "ConditionsJson": "[{\"flag\":\"battle.ch2_gesancheng.won\",\"equals\":true}]",
+    "DesignNote": "v1.1 已定：战后葛三秤被厉横押下山离场（按 battle.ch2_gesancheng.won 隐藏，参照厉横 set_dormant）。本段只作保险，正常流程不会触发"
+  },
+  {
+    "Name": "ch2_gesancheng_idle",
+    "Chapter": "ch2",
+    "TriggerScene": "yiting",
+    "TriggerPoint": "yiting.gesancheng",
+    "EntryNodeId": "ch2_gi_01",
+    "bReplayable": true,
+    "ConditionsJson": "[]",
+    "DesignNote": "兜底：主线未到时不开战"
+  },
+  {
+    "Name": "ch2_gesancheng_postbattle",
+    "Chapter": "ch2",
+    "TriggerScene": "battle_return",
+    "TriggerPoint": "battle_return.ch2_gesancheng_victory",
+    "EntryNodeId": "ch2_gp_01",
+    "bReplayable": false,
+    "ConditionsJson": "[{\"flag\":\"battle.ch2_gesancheng.won\",\"equals\":true},{\"not\":{\"flag\":\"dlg.ch2.gesanchengPostSeen\",\"equals\":true}}]",
+    "DesignNote": "战后一次性：不发 questEvent；夺回药包在 ch2_station_recover。v1.1：结尾加厉横押葛三秤下山 + 黑屏转场旁白 ch2_gp_05（需开发支持黑屏转场）。离场本身由 battle.ch2_gesancheng.won 驱动（葛三秤 set_dormant），不依赖本段是否看完"
+  },
+  {
+    "Name": "ch2_station_recover",
+    "Chapter": "ch2",
+    "TriggerScene": "yiting",
+    "TriggerPoint": "yiting.linzhaowan",
+    "EntryNodeId": "ch2_sr_01",
+    "bReplayable": false,
+    "ConditionsJson": "[{\"quest\":\"main.ch2Herbs\",\"equals\":\"toldByLiheng\"},{\"flag\":\"battle.ch2_gesancheng.won\",\"equals\":true}]",
+    "DesignNote": "M3 收尾：林照晚取回药包，第一次正式道谢；toldByLiheng→stationCleared（守卫：battle.ch2_gesancheng.won）。药包只是剧情物，不进背包"
+  },
+  {
+    "Name": "ch2_station_girl_wait",
+    "Chapter": "ch2",
+    "TriggerScene": "yiting",
+    "TriggerPoint": "yiting.linzhaowan",
+    "EntryNodeId": "ch2_sw_01",
+    "bReplayable": true,
+    "ConditionsJson": "[{\"quest\":\"main.ch2Herbs\",\"equals\":\"toldByLiheng\"}]",
+    "DesignNote": "M3 未打赢葛三秤时林照晚的重复台词"
+  },
+  {
+    "Name": "ch2_station_girl_after",
+    "Chapter": "ch2",
+    "TriggerScene": "yiting",
+    "TriggerPoint": "yiting.linzhaowan",
+    "EntryNodeId": "ch2_sa_01",
+    "bReplayable": true,
+    "ConditionsJson": "[{\"quest\":\"main.ch2Herbs\",\"in\":[\"stationCleared\",\"completed\"]}]",
+    "DesignNote": "取回药包后的重复台词"
+  },
+  {
+    "Name": "ch2_station_girl_idle",
+    "Chapter": "ch2",
+    "TriggerScene": "yiting",
+    "TriggerPoint": "yiting.linzhaowan",
+    "EntryNodeId": "ch2_si_01",
+    "bReplayable": true,
+    "ConditionsJson": "[]",
+    "DesignNote": "兜底"
+  },
+  {
+    "Name": "ch2_finale",
+    "Chapter": "ch2",
+    "TriggerScene": "gate",
+    "TriggerPoint": "gate.liheng",
+    "EntryNodeId": "ch2_fn_01",
+    "bReplayable": false,
+    "ConditionsJson": "[{\"quest\":\"main.ch2Herbs\",\"equals\":\"stationCleared\"}]",
+    "DesignNote": "M4 章节收束：三人关系落点；stationCleared→completed。两条分支各一个 end 节点，选“替他作保”额外记 dlg.ch2.lihengVouched 供第三章参考"
+  },
+  {
+    "Name": "ch2_spar_settle",
+    "Chapter": "ch2",
+    "TriggerScene": "gate",
+    "TriggerPoint": "gate.liheng",
+    "EntryNodeId": "ch2_ss_01",
+    "bReplayable": false,
+    "ConditionsJson": "[{\"quest\":\"side.ch2Spar\",\"equals\":\"available\"},{\"flag\":\"battle.ch2_liheng_spar.won\",\"equals\":true}]",
+    "DesignNote": "支线A 结算：available→completed，奖励【占位A】由状态机在一致性保存成功后提示，本数据不写奖励"
+  },
+  {
+    "Name": "ch2_spar_offer",
+    "Chapter": "ch2",
+    "TriggerScene": "gate",
+    "TriggerPoint": "gate.liheng",
+    "EntryNodeId": "ch2_so_01",
+    "bReplayable": true,
+    "ConditionsJson": "[{\"quest\":\"side.ch2Spar\",\"equals\":\"available\"},{\"not\":{\"flag\":\"battle.ch2_liheng_spar.won\",\"equals\":true}}]",
+    "DesignNote": "支线A 邀战：选“来”→startBattle ch2_liheng_spar；选“改日”无 effect。输了回快照、无惩罚，可再邀"
+  },
+  {
+    "Name": "ch2_spar_postbattle",
+    "Chapter": "ch2",
+    "TriggerScene": "battle_return",
+    "TriggerPoint": "battle_return.ch2_liheng_spar_victory",
+    "EntryNodeId": "ch2_sb_01",
+    "bReplayable": false,
+    "ConditionsJson": "[{\"flag\":\"battle.ch2_liheng_spar.won\",\"equals\":true},{\"not\":{\"flag\":\"dlg.ch2.sparPostSeen\",\"equals\":true}}]",
+    "DesignNote": "切磋胜利返回一次性台词；不发 questEvent，结算在 ch2_spar_settle"
+  },
+  {
+    "Name": "ch2_tea_liheng",
+    "Chapter": "ch2",
+    "TriggerScene": "gate",
+    "TriggerPoint": "gate.liheng",
+    "EntryNodeId": "ch2_tl_01",
+    "bReplayable": false,
+    "ConditionsJson": "[{\"quest\":\"side.ch2Tea\",\"equals\":\"accepted\"}]",
+    "DesignNote": "支线B②：把明澄的话带给厉横；accepted→told"
+  },
+  {
+    "Name": "ch2_liheng_progress",
+    "Chapter": "ch2",
+    "TriggerScene": "gate",
+    "TriggerPoint": "gate.liheng",
+    "EntryNodeId": "ch2_lp_01",
+    "bReplayable": true,
+    "ConditionsJson": "[{\"quest\":\"main.ch2Herbs\",\"in\":[\"toldByLiheng\",\"stationCleared\"]}]",
+    "DesignNote": "主线二进行中重复台词（支线A可邀战时被 ch2_spar_offer 优先匹配）"
+  },
+  {
+    "Name": "ch2_liheng_after",
+    "Chapter": "ch2",
+    "TriggerScene": "gate",
+    "TriggerPoint": "gate.liheng",
+    "EntryNodeId": "ch2_la_01",
+    "bReplayable": true,
+    "ConditionsJson": "[{\"quest\":\"main.ch2Herbs\",\"equals\":\"completed\"}]",
+    "DesignNote": "主线二完成后重复台词"
+  },
+  {
+    "Name": "ch2_liheng_idle",
+    "Chapter": "ch2",
+    "TriggerScene": "gate",
+    "TriggerPoint": "gate.liheng",
+    "EntryNodeId": "ch2_li_01",
+    "bReplayable": true,
+    "ConditionsJson": "[]",
+    "DesignNote": "兜底"
+  },
+  {
+    "Name": "ch2_gate_girl_bc_meet",
+    "Chapter": "ch2",
+    "TriggerScene": "gate",
+    "TriggerPoint": "gate.linzhaowan",
+    "EntryNodeId": "ch2_gb_01",
+    "bReplayable": false,
+    "ConditionsJson": "[{\"quest\":\"side.bambooCompanions\",\"equals\":\"accepted\"}]",
+    "DesignNote": "v1.1 并行：第一章支线已接但还没在竹林见到林照晚，而她已转场到山门时，在山门补“竹影同路②”：发 side.bambooCompanions/talkGirl（accepted→girlMet，守卫同 v1）"
+  },
+  {
+    "Name": "ch2_gate_girl_wait",
+    "Chapter": "ch2",
+    "TriggerScene": "gate",
+    "TriggerPoint": "gate.linzhaowan",
+    "EntryNodeId": "ch2_gw_01",
+    "bReplayable": true,
+    "ConditionsJson": "[{\"quest\":\"main.ch2Herbs\",\"equals\":\"accepted\"}]",
+    "DesignNote": "M2 期间林照晚重复台词（战前点厉横推进）"
+  },
+  {
+    "Name": "ch2_gate_girl_after",
+    "Chapter": "ch2",
+    "TriggerScene": "gate",
+    "TriggerPoint": "gate.linzhaowan",
+    "EntryNodeId": "ch2_ga_01",
+    "bReplayable": true,
+    "ConditionsJson": "[{\"quest\":\"main.ch2Herbs\",\"equals\":\"completed\"}]",
+    "DesignNote": "主线二完成后重复台词"
+  },
+  {
+    "Name": "ch2_gate_girl_idle",
+    "Chapter": "ch2",
+    "TriggerScene": "gate",
+    "TriggerPoint": "gate.linzhaowan",
+    "EntryNodeId": "ch2_gq_01",
+    "bReplayable": true,
+    "ConditionsJson": "[]",
+    "DesignNote": "兜底"
+  },
+  {
+    "Name": "ch2_tea_offer",
+    "Chapter": "ch2",
+    "TriggerScene": "village",
+    "TriggerPoint": "village.mingcheng",
+    "EntryNodeId": "ch2_to_01",
+    "bReplayable": false,
+    "ConditionsJson": "[{\"quest\":\"side.ch2Tea\",\"equals\":\"available\"}]",
+    "DesignNote": "支线B①：明澄托话；available→accepted"
+  },
+  {
+    "Name": "ch2_tea_return",
+    "Chapter": "ch2",
+    "TriggerScene": "village",
+    "TriggerPoint": "village.mingcheng",
+    "EntryNodeId": "ch2_tr_01",
+    "bReplayable": false,
+    "ConditionsJson": "[{\"quest\":\"side.ch2Tea\",\"equals\":\"told\"}]",
+    "DesignNote": "支线B③结算：told→completed，奖励【占位B】由状态机在一致性保存成功后提示，本数据不写奖励"
+  },
+  {
+    "Name": "ch2_tea_wait",
+    "Chapter": "ch2",
+    "TriggerScene": "village",
+    "TriggerPoint": "village.mingcheng",
+    "EntryNodeId": "ch2_tw_01",
+    "bReplayable": true,
+    "ConditionsJson": "[{\"quest\":\"side.ch2Tea\",\"equals\":\"accepted\"}]",
+    "DesignNote": "支线B 已接未带话时重复台词"
+  },
+  {
+    "Name": "ch2_monk_after",
+    "Chapter": "ch2",
+    "TriggerScene": "village",
+    "TriggerPoint": "village.mingcheng",
+    "EntryNodeId": "ch2_ma_01",
+    "bReplayable": true,
+    "ConditionsJson": "[{\"quest\":\"side.ch2Tea\",\"equals\":\"completed\"}]",
+    "DesignNote": "支线B 完成后重复台词"
+  },
+  {
+    "Name": "ch3_setout",
+    "Chapter": "ch3",
+    "TriggerScene": "gate",
+    "TriggerPoint": "gate.linzhaowan",
+    "EntryNodeId": "ch3_so_01",
+    "bReplayable": false,
+    "ConditionsJson": "[{\"quest\":\"main.ch3Hermitage\",\"equals\":\"available\"}]",
+    "DesignNote": "M1 第三章接取：available→accepted。结尾黑屏旁白（复用第二章 narrator 约定），之后山门的林照晚隐藏、在后山石阶出现"
+  },
+  {
+    "Name": "ch3_sendoff_vouched",
+    "Chapter": "ch3",
+    "TriggerScene": "gate",
+    "TriggerPoint": "gate.liheng",
+    "EntryNodeId": "ch3_sv_01",
+    "bReplayable": false,
+    "ConditionsJson": "[{\"quest\":\"main.ch3Hermitage\",\"in\":[\"accepted\",\"stairCleared\"]},{\"not\":{\"flag\":\"dlg.ch3.sendoffSeen\",\"equals\":true}},{\"flag\":\"dlg.ch2.lihengVouched\",\"equals\":true}]",
+    "DesignNote": "厉横送行（第二章选了替他作保）：只是两句台词差分，不影响分支、奖励、战斗；看过即写 dlg.ch3.sendoffSeen"
+  },
+  {
+    "Name": "ch3_sendoff",
+    "Chapter": "ch3",
+    "TriggerScene": "gate",
+    "TriggerPoint": "gate.liheng",
+    "EntryNodeId": "ch3_sn_01",
+    "bReplayable": false,
+    "ConditionsJson": "[{\"quest\":\"main.ch3Hermitage\",\"in\":[\"accepted\",\"stairCleared\"]},{\"not\":{\"flag\":\"dlg.ch3.sendoffSeen\",\"equals\":true}},{\"not\":{\"flag\":\"dlg.ch2.lihengVouched\",\"equals\":true}}]",
+    "DesignNote": "厉横送行（未作保 / 标记缺失）：两句台词差分；用 not(equals true) 写法，标记缺失时也落到本段"
+  },
+  {
+    "Name": "ch3_stair_prebattle",
+    "Chapter": "ch3",
+    "TriggerScene": "stair",
+    "TriggerPoint": "stair.dashou",
+    "EntryNodeId": "ch3_sp_01",
+    "bReplayable": true,
+    "ConditionsJson": "[{\"quest\":\"main.ch3Hermitage\",\"equals\":\"accepted\"},{\"not\":{\"flag\":\"battle.ch3_stair.won\",\"equals\":true}}]",
+    "DesignNote": "M2 战前：葛三秤旧部打手拦石阶→startBattle ch3_stair。失败可再次触发；再战不重播"
+  },
+  {
+    "Name": "ch3_stair_postbattle",
+    "Chapter": "ch3",
+    "TriggerScene": "battle_return",
+    "TriggerPoint": "battle_return.ch3_stair_victory",
+    "EntryNodeId": "ch3_sb_01",
+    "bReplayable": false,
+    "ConditionsJson": "[{\"flag\":\"battle.ch3_stair.won\",\"equals\":true},{\"not\":{\"flag\":\"dlg.ch3.stairPostSeen\",\"equals\":true}}]",
+    "DesignNote": "战后一次性：不发 questEvent；推进在 ch3_stair_tell"
+  },
+  {
+    "Name": "ch3_stair_tell",
+    "Chapter": "ch3",
+    "TriggerScene": "stair",
+    "TriggerPoint": "stair.dashou",
+    "EntryNodeId": "ch3_st_01",
+    "bReplayable": false,
+    "ConditionsJson": "[{\"quest\":\"main.ch3Hermitage\",\"equals\":\"accepted\"},{\"flag\":\"battle.ch3_stair.won\",\"equals\":true}]",
+    "DesignNote": "M2 收尾：打手交代褚铁占了清溪庵；accepted→stairCleared（守卫：battle.ch3_stair.won）。结尾黑屏旁白交代打手离场（离场由 main.ch3Hermitage ≥ stairCleared 驱动）"
+  },
+  {
+    "Name": "ch3_stair_idle",
+    "Chapter": "ch3",
+    "TriggerScene": "stair",
+    "TriggerPoint": "stair.dashou",
+    "EntryNodeId": "ch3_si_01",
+    "bReplayable": true,
+    "ConditionsJson": "[]",
+    "DesignNote": "兜底"
+  },
+  {
+    "Name": "ch3_stair_girl_wait",
+    "Chapter": "ch3",
+    "TriggerScene": "stair",
+    "TriggerPoint": "stair.linzhaowan",
+    "EntryNodeId": "ch3_sw_01",
+    "bReplayable": true,
+    "ConditionsJson": "[{\"quest\":\"main.ch3Hermitage\",\"equals\":\"accepted\"}]",
+    "DesignNote": "M2 期间林照晚在石阶的重复台词（剧情同行，不参战）"
+  },
+  {
+    "Name": "ch3_stair_girl_idle",
+    "Chapter": "ch3",
+    "TriggerScene": "stair",
+    "TriggerPoint": "stair.linzhaowan",
+    "EntryNodeId": "ch3_sg_01",
+    "bReplayable": true,
+    "ConditionsJson": "[]",
+    "DesignNote": "兜底"
+  },
+  {
+    "Name": "ch3_gate_prebattle",
+    "Chapter": "ch3",
+    "TriggerScene": "hermitage",
+    "TriggerPoint": "hermitage.chutie",
+    "EntryNodeId": "ch3_gp_01",
+    "bReplayable": true,
+    "ConditionsJson": "[{\"quest\":\"main.ch3Hermitage\",\"equals\":\"stairCleared\"},{\"not\":{\"flag\":\"battle.ch3_chutie.won\",\"equals\":true}}]",
+    "DesignNote": "M3 战前：褚铁堵庵门；林照晚进庵照看师父，第一次主动请沈砚拔剑→startBattle ch3_chutie"
+  },
+  {
+    "Name": "ch3_chutie_postbattle",
+    "Chapter": "ch3",
+    "TriggerScene": "battle_return",
+    "TriggerPoint": "battle_return.ch3_chutie_victory",
+    "EntryNodeId": "ch3_cb_01",
+    "bReplayable": false,
+    "ConditionsJson": "[{\"flag\":\"battle.ch3_chutie.won\",\"equals\":true},{\"not\":{\"flag\":\"dlg.ch3.chutiePostSeen\",\"equals\":true}}]",
+    "DesignNote": "战后一次性：褚铁弃庵下山 + 黑屏旁白；离场由 battle.ch3_chutie.won 驱动（照厉横 set_dormant），不依赖本段"
+  },
+  {
+    "Name": "ch3_chutie_defeated_idle",
+    "Chapter": "ch3",
+    "TriggerScene": "hermitage",
+    "TriggerPoint": "hermitage.chutie",
+    "EntryNodeId": "ch3_cd_01",
+    "bReplayable": true,
+    "ConditionsJson": "[{\"flag\":\"battle.ch3_chutie.won\",\"equals\":true}]",
+    "DesignNote": "保险：正常流程褚铁战后已隐藏"
+  },
+  {
+    "Name": "ch3_chutie_idle",
+    "Chapter": "ch3",
+    "TriggerScene": "hermitage",
+    "TriggerPoint": "hermitage.chutie",
+    "EntryNodeId": "ch3_ci_01",
+    "bReplayable": true,
+    "ConditionsJson": "[]",
+    "DesignNote": "兜底：主线未到时不开战"
+  },
+  {
+    "Name": "ch3_gate_held",
+    "Chapter": "ch3",
+    "TriggerScene": "hermitage",
+    "TriggerPoint": "hermitage.linzhaowan",
+    "EntryNodeId": "ch3_gh_01",
+    "bReplayable": false,
+    "ConditionsJson": "[{\"quest\":\"main.ch3Hermitage\",\"equals\":\"stairCleared\"},{\"flag\":\"battle.ch3_chutie.won\",\"equals\":true}]",
+    "DesignNote": "M3 收尾：stairCleared→gateHeld（守卫：battle.ch3_chutie.won）。林照晚“这回是我请你拔的剑”，接第二章“下回拔剑，我们并肩”"
+  },
+  {
+    "Name": "ch3_herb_settle",
+    "Chapter": "ch3",
+    "TriggerScene": "hermitage",
+    "TriggerPoint": "hermitage.linzhaowan",
+    "EntryNodeId": "ch3_hs_01",
+    "bReplayable": false,
+    "ConditionsJson": "[{\"quest\":\"side.ch3Herb\",\"equals\":\"available\"},{\"flag\":\"battle.ch3_herb_thief.won\",\"equals\":true}]",
+    "DesignNote": "支线B 结算：available→completed，奖励【占位D】由状态机在存档成功后提示，本数据不写奖励"
+  },
+  {
+    "Name": "ch3_herb_offer",
+    "Chapter": "ch3",
+    "TriggerScene": "hermitage",
+    "TriggerPoint": "hermitage.linzhaowan",
+    "EntryNodeId": "ch3_ho_01",
+    "bReplayable": true,
+    "ConditionsJson": "[{\"quest\":\"side.ch3Herb\",\"equals\":\"available\"},{\"not\":{\"flag\":\"battle.ch3_herb_thief.won\",\"equals\":true}}]",
+    "DesignNote": "支线B 邀战：选“我去看看”→startBattle ch3_herb_thief；选“等会儿”无 effect。输了回快照、无惩罚"
+  },
+  {
+    "Name": "ch3_herb_postbattle",
+    "Chapter": "ch3",
+    "TriggerScene": "battle_return",
+    "TriggerPoint": "battle_return.ch3_herb_thief_victory",
+    "EntryNodeId": "ch3_hb_01",
+    "bReplayable": false,
+    "ConditionsJson": "[{\"flag\":\"battle.ch3_herb_thief.won\",\"equals\":true},{\"not\":{\"flag\":\"dlg.ch3.herbPostSeen\",\"equals\":true}}]",
+    "DesignNote": "支线B 胜利返回一次性台词 + 黑屏旁白；不发 questEvent"
+  },
+  {
+    "Name": "ch3_girl_wait",
+    "Chapter": "ch3",
+    "TriggerScene": "hermitage",
+    "TriggerPoint": "hermitage.linzhaowan",
+    "EntryNodeId": "ch3_gw_01",
+    "bReplayable": true,
+    "ConditionsJson": "[{\"quest\":\"main.ch3Hermitage\",\"equals\":\"stairCleared\"}]",
+    "DesignNote": "M3 未打赢褚铁时（林照晚在庵内照看，交互点在庵门内侧）"
+  },
+  {
+    "Name": "ch3_girl_after",
+    "Chapter": "ch3",
+    "TriggerScene": "hermitage",
+    "TriggerPoint": "hermitage.linzhaowan",
+    "EntryNodeId": "ch3_ga_01",
+    "bReplayable": true,
+    "ConditionsJson": "[{\"quest\":\"main.ch3Hermitage\",\"in\":[\"gateHeld\",\"completed\"]}]",
+    "DesignNote": "守门之后的重复台词"
+  },
+  {
+    "Name": "ch3_girl_idle",
+    "Chapter": "ch3",
+    "TriggerScene": "hermitage",
+    "TriggerPoint": "hermitage.linzhaowan",
+    "EntryNodeId": "ch3_gi_01",
+    "bReplayable": true,
+    "ConditionsJson": "[]",
+    "DesignNote": "兜底"
+  },
+  {
+    "Name": "ch3_wensu_finale",
+    "Chapter": "ch3",
+    "TriggerScene": "hermitage",
+    "TriggerPoint": "hermitage.wensu",
+    "EntryNodeId": "ch3_wf_01",
+    "bReplayable": false,
+    "ConditionsJson": "[{\"quest\":\"main.ch3Hermitage\",\"equals\":\"gateHeld\"}]",
+    "DesignNote": "M4 章节收束：gateHeld→completed。两个选项汇合；结尾黑屏旁白作章节落幕"
+  },
+  {
+    "Name": "ch3_debt_wensu",
+    "Chapter": "ch3",
+    "TriggerScene": "hermitage",
+    "TriggerPoint": "hermitage.wensu",
+    "EntryNodeId": "ch3_dw_01",
+    "bReplayable": false,
+    "ConditionsJson": "[{\"quest\":\"side.ch3Debt\",\"equals\":\"accepted\"}]",
+    "DesignNote": "支线A②：把厉横的铜钱送到；accepted→delivered（铜钱只是剧情物，不进背包、不扣钱包）"
+  },
+  {
+    "Name": "ch3_wensu_after",
+    "Chapter": "ch3",
+    "TriggerScene": "hermitage",
+    "TriggerPoint": "hermitage.wensu",
+    "EntryNodeId": "ch3_wa_01",
+    "bReplayable": true,
+    "ConditionsJson": "[{\"quest\":\"main.ch3Hermitage\",\"equals\":\"completed\"}]",
+    "DesignNote": "主线三完成后重复台词"
+  },
+  {
+    "Name": "ch3_wensu_idle",
+    "Chapter": "ch3",
+    "TriggerScene": "hermitage",
+    "TriggerPoint": "hermitage.wensu",
+    "EntryNodeId": "ch3_wi_01",
+    "bReplayable": true,
+    "ConditionsJson": "[]",
+    "DesignNote": "兜底"
+  },
+  {
+    "Name": "ch3_debt_settle",
+    "Chapter": "ch3",
+    "TriggerScene": "gate",
+    "TriggerPoint": "gate.liheng",
+    "EntryNodeId": "ch3_ds_01",
+    "bReplayable": false,
+    "ConditionsJson": "[{\"quest\":\"side.ch3Debt\",\"equals\":\"delivered\"}]",
+    "DesignNote": "支线A③结算：delivered→completed，奖励【占位C】由状态机在存档成功后提示，本数据不写奖励"
+  },
+  {
+    "Name": "ch3_debt_offer",
+    "Chapter": "ch3",
+    "TriggerScene": "gate",
+    "TriggerPoint": "gate.liheng",
+    "EntryNodeId": "ch3_do_01",
+    "bReplayable": false,
+    "ConditionsJson": "[{\"quest\":\"side.ch3Debt\",\"equals\":\"available\"}]",
+    "DesignNote": "支线A①：厉横托送铜钱；available→accepted。呼应第二章林照晚“这笔账我只记一半”"
+  },
+  {
+    "Name": "ch3_liheng_debt_wait",
+    "Chapter": "ch3",
+    "TriggerScene": "gate",
+    "TriggerPoint": "gate.liheng",
+    "EntryNodeId": "ch3_dl_01",
+    "bReplayable": true,
+    "ConditionsJson": "[{\"quest\":\"side.ch3Debt\",\"equals\":\"accepted\"}]",
+    "DesignNote": "支线A 已接未送时重复台词"
+  },
+  {
+    "Name": "ch3_liheng_progress",
+    "Chapter": "ch3",
+    "TriggerScene": "gate",
+    "TriggerPoint": "gate.liheng",
+    "EntryNodeId": "ch3_lp_01",
+    "bReplayable": true,
+    "ConditionsJson": "[{\"quest\":\"main.ch3Hermitage\",\"in\":[\"accepted\",\"stairCleared\"]}]",
+    "DesignNote": "主线三进行中厉横重复台词（不读作保标记）"
+  }
+]

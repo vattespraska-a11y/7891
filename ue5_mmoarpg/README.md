@@ -10,16 +10,34 @@
   - 已内置两张完整可玩 UE 5.9 关卡：
     1. `/Game/Shanhe/Maps/L_QingxiVillage`（默认启动与主城：清溪村广场 + 东侧擂台 + 12 类国风建筑植被 + 5 名骨骼角色）
     2. `/Game/Shanhe/Maps/L_CangwuSwordArena`（Zone 2 世界 Boss 苍梧剑冢：八卦剑坛 + 6 根残柱 + 18.5m 倾插巨剑碑 + 悬崖残亭 + 6 株绝壁苍松 + 云海峰群 + 玄冥剑主 Boss）
-- `Config/DefaultGame.ini` & `Config/DefaultInput.ini`：版本 `0.6.0`，键位绑定（WASD + 360° 鼠标视角 + 滚轮缩放 + Q/Shift/Space 闪避轻功 + 1-4 武学技能 + V 镜头预设 + C 回正 + Alt 切换光标）。
+- `Config/DefaultGame.ini` & `Config/DefaultInput.ini`：版本 `0.7.3`，键位绑定（WASD + 360° 鼠标视角 + 滚轮缩放 + Q/Shift/Space 闪避轻功 + 1-4 武学技能 + V 镜头预设 + C 回正 + Alt 切换光标），已将 `/Game/Shanhe/{Data,UI,Audio}` 加入打包 Cook 目录。
 - `ArtSource/`：由 Blender MCP 管线输出的原始 FBX/GLB 资产源目录：
   - `ArtSource/Characters/`：骨骼角色与动画（导入为 SkeletalMesh + Animation）
   - `ArtSource/Environment/`：清溪村建筑/植被/石景（导入为 Nanite StaticMesh）
   - `ArtSource/ModularKit/`：苍梧剑冢 6 套模块化组件（导入至 `/Game/Shanhe/ModularKit/` 为 Nanite StaticMesh）
-- `Scripts/ue5_build_world.py`：幂等 UE 5.9 Python 构建脚本（支持时间戳自动增量重导），一键导入 `ArtSource/` 资产并生成/保存 `L_QingxiVillage.umap` 与 `L_CangwuSwordArena.umap`。
-- `Scripts/ue5_mmo_live_test.py`：可在 UE 5.9 Python 内部或独立 Python 3 运行的实时 MMO 客户端桥接脚本，直连 `127.0.0.1:7891`。
-- `Source_MMO_Ref/`：完整对齐 Rust 协议 `0x0001..0x0108` 的 UE 5.9 C++ 参考源码（`ShanheNetProtocol.h`、`ShanheMmoNetSubsystem.h/.cpp`、`ShanheOrbitCharacter.h/.cpp`），当本机配置 MSVC/Visual Studio 后可直接迁入 `Source/ShanheMMO/` 编译启用。
+- `DataTables/`：由 `Scripts/export_ue_datatables.py` 从根目录 `data/*.json` 自动生成的 11 张 UE 5.9 DataTable 原生 JSON 表（共 450 行：成长、机缘、NPC、区域厘米坐标、隐藏传闻与三章合并剧情），与 `Source_MMO_Ref/ShanheDataTables.h` 1:1 字段对齐。
+- `Scripts/`：
+  - `ue5_build_world.py`：幂等 UE 5.9 Python 构建脚本（支持时间戳自动增量重导），一键导入 `ArtSource/` 资产并生成/保存 `L_QingxiVillage.umap` 与 `L_CangwuSwordArena.umap`。
+  - `export_ue_datatables.py` & `test_data_migration.py`：纯 Python 3 离线 DataTable 导出器与 9 项契约/引用/C++ 字段对齐自检。
+  - `ue5_import_data_and_media.py`：UE 5.9 Headless 素材与数据表导入脚本（导入 `assets/{portraits,icons,audio,fonts}` 至 `/Game/Shanhe/{UI,Audio}`，并在 C++ 模块启用后导入 `DataTables/DT_*.json` 至 `/Game/Shanhe/Data/`）。
+  - `enable_cpp_module.py`：一键将 `Source_MMO_Ref/` 装配为 `Source/ShanheMMO/` 并注册模块（需 Visual Studio / MSVC，默认 dry-run，加 `--apply` 生效）。
+  - `ue5_mmo_live_test.py`：可在 UE 5.9 Python 内部或独立 Python 3 运行的实时 MMO 客户端桥接脚本，直连 `127.0.0.1:7891`。
+- `Source_MMO_Ref/`：完整 UE 5.9 C++ 模块参考源码（含 `ShanheMMO.Build.cs`、`Target.cs`、`ShanheDataTables.h` 11 个 `FTableRowBase` 结构体、`ShanheNetProtocol.h`、`ShanheMmoNetSubsystem.h/.cpp`、`ShanheOrbitCharacter.h/.cpp`）。
 
 ## 快速工作流
+
+### 0. 离线 DataTable 导出与校验（无需 UE 编辑器）
+```bash
+python ue5_mmoarpg/Scripts/export_ue_datatables.py
+python ue5_mmoarpg/Scripts/test_data_migration.py
+```
+在 Windows UE 5.9 机上导入立绘、图标、音频、字体及 DataTable：
+```powershell
+& 'G:\反重力\游戏\游戏引擎\Epic Games Launcher\UE_5.9\Engine\Binaries\Win64\UnrealEditor-Cmd.exe' `
+  'ue5_mmoarpg\ShanheMMO.uproject' -run=pythonscript `
+  -script='ue5_mmoarpg\Scripts\ue5_import_data_and_media.py' `
+  -unattended -nop4 -nosplash -NullRHI
+```
 
 ### 1. Headless 自动化导入资产 & 构建清溪村关卡
 ```powershell

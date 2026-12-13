@@ -33,11 +33,12 @@
 | `v0.7.0-ue5-mmo` | UE 5.9 | UE 迁移首版：73k 沈砚、Nanite 苍梧剑坛模块、双关卡、UE MCP |
 | `v0.7.1-ue5-playable` | UE 5.9 | 可玩版本：`BP_ShanhePlayer`、`BP_ShanheGameMode`、八卦剑坛碰撞 |
 | `v0.7.1-archive-all` | 全部 | 弃用前完整快照（含 Godot 与 Unity 全部文件） |
-| **v0.7.2（main）** | **UE 5.9 only** | 移除 Godot 工程与 Unity 客户端；Rust 服务器迁至根目录 `server_rust/` |
+| `v0.7.2-ue-only` | UE 5.9 only | 移除 Godot 工程与 Unity 客户端；Rust 服务器迁至根目录 `server_rust/` |
+| **v0.7.3（main）** | **UE 5.9 only** | 清理 `res://` 与 `.gdignore`；完成 11 张 UE DataTable 导出与 9/9 离线契约校验；补齐 `Source_MMO_Ref/` 完整 C++ 模块与 `ue5_import_data_and_media.py` 导入脚本 |
 
 ## 待办
 
-- 将 `data/*.json`（对话、NPC、遭遇、成长）导入为 UE DataTable，并接入对话 / 回合战斗 / 存档系统。
-- 按需把 `assets/` 中的立绘、图标、字体、音频导入 UE（`/Game/Shanhe/UI`、`/Game/Shanhe/Audio`）。
-- 配置 MSVC 后，将 `ue5_mmoarpg/Source_MMO_Ref/` 迁入 `Source/ShanheMMO/` 编译，启用 C++ 网络子系统。
+- 在 Windows 开发机运行 `ue5_import_data_and_media.py`，将立绘/图标/音频/字体与 11 张 DataTable 导入 UE 内容目录。
+- 安装 Visual Studio / MSVC 后，运行 `python ue5_mmoarpg/Scripts/enable_cpp_module.py --apply` 并编译 `ShanheMMOEditor`，启用 C++ 网络子系统与 DataTable 结构体。
+- 基于 DataTable 在 UE 中实现对话 UI（UMG）、机缘交互与本地/服务器存档。
 - Android 打包改走 UE（Android SDK/NDK 已在本机工具目录）。

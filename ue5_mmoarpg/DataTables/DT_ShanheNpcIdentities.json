@@ -1,0 +1,114 @@
+[
+  {
+    "Name": "villager",
+    "Label": "村民",
+    "CharacterTemplateId": "zhoubo",
+    "TintColor": {
+      "R": 0.82279,
+      "G": 0.73791,
+      "B": 0.61721,
+      "A": 1.0
+    },
+    "HeightCm": 160.0,
+    "PortraitTexture": "/Game/Shanhe/UI/Portraits/zhoubo_portrait.zhoubo_portrait",
+    "VoicePersonality": "plain"
+  },
+  {
+    "Name": "merchant",
+    "Label": "商贩",
+    "CharacterTemplateId": "zhoubo",
+    "TintColor": {
+      "R": 0.71569,
+      "G": 0.57112,
+      "B": 0.37124,
+      "A": 1.0
+    },
+    "HeightCm": 162.0,
+    "PortraitTexture": "/Game/Shanhe/UI/Portraits/gesancheng_portrait.gesancheng_portrait",
+    "VoicePersonality": "warm"
+  },
+  {
+    "Name": "wanderer",
+    "Label": "游侠",
+    "CharacterTemplateId": "liheng",
+    "TintColor": {
+      "R": 0.57112,
+      "G": 0.63076,
+      "B": 0.7011,
+      "A": 1.0
+    },
+    "HeightCm": 181.0,
+    "PortraitTexture": "/Game/Shanhe/UI/Portraits/liheng_portrait.liheng_portrait",
+    "VoicePersonality": "gruff"
+  },
+  {
+    "Name": "woodcutter",
+    "Label": "樵夫",
+    "CharacterTemplateId": "zhoubo",
+    "TintColor": {
+      "R": 0.6105,
+      "G": 0.49693,
+      "B": 0.32314,
+      "A": 1.0
+    },
+    "HeightCm": 158.0,
+    "PortraitTexture": "/Game/Shanhe/UI/Portraits/zhoubo_portrait.zhoubo_portrait",
+    "VoicePersonality": "plain"
+  },
+  {
+    "Name": "taoist",
+    "Label": "道士",
+    "CharacterTemplateId": "mingcheng",
+    "TintColor": {
+      "R": 0.68669,
+      "G": 0.72306,
+      "B": 0.77582,
+      "A": 1.0
+    },
+    "HeightCm": 172.0,
+    "PortraitTexture": "/Game/Shanhe/UI/Portraits/mingcheng_portrait.mingcheng_portrait",
+    "VoicePersonality": "gruff"
+  },
+  {
+    "Name": "storyteller",
+    "Label": "说书人",
+    "CharacterTemplateId": "mingcheng",
+    "TintColor": {
+      "R": 0.69387,
+      "G": 0.5972,
+      "B": 0.47932,
+      "A": 1.0
+    },
+    "HeightCm": 165.0,
+    "PortraitTexture": "/Game/Shanhe/UI/Portraits/mingcheng_portrait.mingcheng_portrait",
+    "VoicePersonality": "warm"
+  },
+  {
+    "Name": "elder",
+    "Label": "神秘老人",
+    "CharacterTemplateId": "liheng",
+    "TintColor": {
+      "R": 0.62396,
+      "G": 0.58408,
+      "B": 0.51492,
+      "A": 1.0
+    },
+    "HeightCm": 178.0,
+    "PortraitTexture": "/Game/Shanhe/UI/Portraits/zhoubo_portrait.zhoubo_portrait",
+    "VoicePersonality": "gruff"
+  },
+  {
+    "Name": "fisher",
+    "Label": "渔人",
+    "CharacterTemplateId": "linzhaowan",
+    "TintColor": {
+      "R": 0.58408,
+      "G": 0.73046,
+      "B": 0.70838,
+      "A": 1.0
+    },
+    "HeightCm": 163.0,
+    "PortraitTexture": "/Game/Shanhe/UI/Portraits/linzhaowan_portrait.linzhaowan_portrait",
+    "VoicePersonality": "plain"
+  }
+]

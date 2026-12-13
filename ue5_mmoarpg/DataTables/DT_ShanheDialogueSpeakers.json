@@ -1,0 +1,111 @@
+[
+  {
+    "Name": "shenyan",
+    "DisplayName": "沈砚",
+    "AppearanceDesc": "白衣背剑少年（男主）",
+    "PanelSide": "left",
+    "DefaultPortrait": "/Game/Shanhe/UI/Portraits/shenyan_portrait.shenyan_portrait",
+    "Expressions": [
+      "default",
+      "serious",
+      "smile"
+    ]
+  },
+  {
+    "Name": "linzhaowan",
+    "DisplayName": "林照晚",
+    "AppearanceDesc": "粉衣背剑少女（女主）",
+    "PanelSide": "right",
+    "DefaultPortrait": "/Game/Shanhe/UI/Portraits/linzhaowan_portrait.linzhaowan_portrait",
+    "Expressions": [
+      "default",
+      "smile"
+    ]
+  },
+  {
+    "Name": "mingcheng",
+    "DisplayName": "明澄",
+    "AppearanceDesc": "年轻僧人（沈砚好兄弟）",
+    "PanelSide": "right",
+    "DefaultPortrait": "/Game/Shanhe/UI/Portraits/mingcheng_portrait.mingcheng_portrait",
+    "Expressions": [
+      "default",
+      "smile"
+    ]
+  },
+  {
+    "Name": "zhoubo",
+    "DisplayName": "周伯",
+    "AppearanceDesc": "褐衣老人（拟对应）",
+    "PanelSide": "right",
+    "DefaultPortrait": "/Game/Shanhe/UI/Portraits/zhoubo_portrait.zhoubo_portrait",
+    "Expressions": [
+      "default",
+      "smile"
+    ]
+  },
+  {
+    "Name": "liheng",
+    "DisplayName": "厉横",
+    "AppearanceDesc": "壮汉（拟对应）",
+    "PanelSide": "right",
+    "DefaultPortrait": "/Game/Shanhe/UI/Portraits/liheng_portrait.liheng_portrait",
+    "Expressions": [
+      "default",
+      "angry"
+    ]
+  },
+  {
+    "Name": "gesancheng",
+    "DisplayName": "葛三秤",
+    "AppearanceDesc": "瘦高药贩头目，灰褐短褂，腰挂铁秤杆与链秤砣（第二章新角色）",
+    "PanelSide": "right",
+    "DefaultPortrait": "/Game/Shanhe/UI/Portraits/gesancheng_portrait.gesancheng_portrait",
+    "Expressions": [
+      "default",
+      "angry"
+    ]
+  },
+  {
+    "Name": "narrator",
+    "DisplayName": "旁白",
+    "AppearanceDesc": "无立绘。v1.1：出现此说话人的节点表示黑屏转场旁白（需开发支持黑屏转场；不支持时按只显示名字的普通台词显示）",
+    "PanelSide": "left",
+    "DefaultPortrait": "",
+    "Expressions": [
+      "default"
+    ]
+  },
+  {
+    "Name": "yaohang_dashou",
+    "DisplayName": "药行打手",
+    "AppearanceDesc": "短打汉子，手持短棍（第二章杂兵，可仅用名字面板）",
+    "PanelSide": "right",
+    "DefaultPortrait": "/Game/Shanhe/UI/Portraits/unknown_portrait.unknown_portrait",
+    "Expressions": [
+      "default"
+    ]
+  },
+  {
+    "Name": "wensu",
+    "DisplayName": "闻素",
+    "AppearanceDesc": "清溪庵老医者，林照晚的师父；灰青布衣、银发挽髻、拄竹杖（第三章新角色）",
+    "PanelSide": "right",
+    "DefaultPortrait": "/Game/Shanhe/UI/Portraits/unknown_portrait.unknown_portrait",
+    "Expressions": [
+      "default",
+      "smile"
+    ]
+  },
+  {
+    "Name": "chutie",
+    "DisplayName": "褚铁",
+    "AppearanceDesc": "葛三秤旧部打手头目，膀大腰圆、缠臂铁护腕、使厚背砍刀（第三章新角色）",
+    "PanelSide": "right",
+    "DefaultPortrait": "/Game/Shanhe/UI/Portraits/unknown_portrait.unknown_portrait",
+    "Expressions": [
+      "default",
+      "angry"
+    ]
+  }
+]

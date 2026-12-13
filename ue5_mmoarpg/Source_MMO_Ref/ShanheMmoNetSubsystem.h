@@ -21,7 +21,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnShanhePlayerStats, const FShanheP
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnShanhePong, float, RttMs, int64, ServerTick);
 
 UCLASS()
-class UShanheMmoNetSubsystem : public UGameInstanceSubsystem, public FTickableGameObject
+class SHANHEMMO_API UShanheMmoNetSubsystem : public UGameInstanceSubsystem, public FTickableGameObject
 {
 	GENERATED_BODY()
 
@@ -32,7 +32,8 @@ public:
 	// FTickableGameObject
 	virtual void Tick(float DeltaTime) override;
 	virtual TStatId GetStatId() const override;
-	virtual bool IsTickable() const override { return Socket != nullptr; }
+	virtual bool IsTickable() const override { return !IsTemplate() && Socket != nullptr; }
+	virtual bool IsTickableInEditor() const override { return false; }
 
 	UFUNCTION(BlueprintCallable, Category = "Shanhe|MMO")
 	bool ConnectAndLogin(const FString& Host = TEXT("127.0.0.1"), int32 Port = 7891, const FString& Account = TEXT("ue5_shenyan"), const FString& DisplayName = TEXT("沈砚"), uint8 AppearanceId = 0);

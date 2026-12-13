@@ -1,0 +1,205 @@
+[
+  {
+    "Name": "village.zhoubo",
+    "SceneId": "village",
+    "DialogueIds": [
+      "zhou_main_offer",
+      "bc_zhou_invite",
+      "zhou_main_deliver",
+      "zhou_main_progress",
+      "bc_finale",
+      "ch2_zhou_offer_companions",
+      "ch2_zhou_offer",
+      "zhou_side_pending_girl",
+      "zhou_side_pending_monk",
+      "ch2_zhou_progress",
+      "ch2_zhou_epilogue",
+      "bc_finale_replay",
+      "zhou_legacy_closed",
+      "zhou_idle"
+    ]
+  },
+  {
+    "Name": "bamboo.linzhaowan",
+    "SceneId": "bamboo",
+    "DialogueIds": [
+      "bc_girl_meet",
+      "bc_girl_repeat",
+      "bc_girl_after",
+      "girl_stranger"
+    ]
+  },
+  {
+    "Name": "village.mingcheng",
+    "SceneId": "village",
+    "DialogueIds": [
+      "bc_monk_join",
+      "bc_monk_wait",
+      "bc_monk_ready",
+      "ch2_tea_offer",
+      "ch2_tea_return",
+      "ch2_tea_wait",
+      "ch2_monk_after",
+      "bc_monk_after",
+      "monk_idle"
+    ]
+  },
+  {
+    "Name": "bamboo.liheng",
+    "SceneId": "bamboo",
+    "DialogueIds": [
+      "liheng_prebattle",
+      "liheng_defeated_idle",
+      "liheng_idle"
+    ]
+  },
+  {
+    "Name": "battle_return.liheng_victory",
+    "SceneId": "battle_return",
+    "DialogueIds": [
+      "liheng_postbattle"
+    ]
+  },
+  {
+    "Name": "gate.liheng",
+    "SceneId": "gate",
+    "DialogueIds": [
+      "ch2_gate_prebattle_known",
+      "ch2_gate_prebattle_new",
+      "ch2_gate_liheng_tell",
+      "ch2_finale",
+      "ch2_spar_settle",
+      "ch2_tea_liheng",
+      "ch3_debt_settle",
+      "ch3_debt_offer",
+      "ch3_sendoff_vouched",
+      "ch3_sendoff",
+      "ch2_spar_offer",
+      "ch2_liheng_progress",
+      "ch3_liheng_debt_wait",
+      "ch3_liheng_progress",
+      "ch2_liheng_after",
+      "ch2_liheng_idle"
+    ]
+  },
+  {
+    "Name": "gate.linzhaowan",
+    "SceneId": "gate",
+    "DialogueIds": [
+      "ch2_gate_girl_bc_meet",
+      "ch2_gate_girl_wait",
+      "ch3_setout",
+      "ch2_gate_girl_after",
+      "ch2_gate_girl_idle"
+    ]
+  },
+  {
+    "Name": "yiting.gesancheng",
+    "SceneId": "yiting",
+    "DialogueIds": [
+      "ch2_station_prebattle",
+      "ch2_gesancheng_defeated_idle",
+      "ch2_gesancheng_idle"
+    ]
+  },
+  {
+    "Name": "yiting.linzhaowan",
+    "SceneId": "yiting",
+    "DialogueIds": [
+      "ch2_station_recover",
+      "ch2_station_girl_wait",
+      "ch2_station_girl_after",
+      "ch2_station_girl_idle"
+    ]
+  },
+  {
+    "Name": "battle_return.ch2_thug_victory",
+    "SceneId": "battle_return",
+    "DialogueIds": [
+      "ch2_thug_postbattle"
+    ]
+  },
+  {
+    "Name": "battle_return.ch2_gesancheng_victory",
+    "SceneId": "battle_return",
+    "DialogueIds": [
+      "ch2_gesancheng_postbattle"
+    ]
+  },
+  {
+    "Name": "battle_return.ch2_liheng_spar_victory",
+    "SceneId": "battle_return",
+    "DialogueIds": [
+      "ch2_spar_postbattle"
+    ]
+  },
+  {
+    "Name": "stair.dashou",
+    "SceneId": "stair",
+    "DialogueIds": [
+      "ch3_stair_prebattle",
+      "ch3_stair_tell",
+      "ch3_stair_idle"
+    ]
+  },
+  {
+    "Name": "stair.linzhaowan",
+    "SceneId": "stair",
+    "DialogueIds": [
+      "ch3_stair_girl_wait",
+      "ch3_stair_girl_idle"
+    ]
+  },
+  {
+    "Name": "hermitage.chutie",
+    "SceneId": "hermitage",
+    "DialogueIds": [
+      "ch3_gate_prebattle",
+      "ch3_chutie_defeated_idle",
+      "ch3_chutie_idle"
+    ]
+  },
+  {
+    "Name": "hermitage.linzhaowan",
+    "SceneId": "hermitage",
+    "DialogueIds": [
+      "ch3_gate_held",
+      "ch3_herb_settle",
+      "ch3_herb_offer",
+      "ch3_girl_wait",
+      "ch3_girl_after",
+      "ch3_girl_idle"
+    ]
+  },
+  {
+    "Name": "hermitage.wensu",
+    "SceneId": "hermitage",
+    "DialogueIds": [
+      "ch3_wensu_finale",
+      "ch3_debt_wensu",
+      "ch3_wensu_after",
+      "ch3_wensu_idle"
+    ]
+  },
+  {
+    "Name": "battle_return.ch3_stair_victory",
+    "SceneId": "battle_return",
+    "DialogueIds": [
+      "ch3_stair_postbattle"
+    ]
+  },
+  {
+    "Name": "battle_return.ch3_chutie_victory",
+    "SceneId": "battle_return",
+    "DialogueIds": [
+      "ch3_chutie_postbattle"
+    ]
+  },
+  {
+    "Name": "battle_return.ch3_herb_thief_victory",
+    "SceneId": "battle_return",
+    "DialogueIds": [
+      "ch3_herb_postbattle"
+    ]
+  }
+]

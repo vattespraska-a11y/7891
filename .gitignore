@@ -1,4 +1,6 @@
 # 本地/协作运行时产物，不入库
+__pycache__/
+*.pyc
 .agents
 .codex
 godot-gdscript.md

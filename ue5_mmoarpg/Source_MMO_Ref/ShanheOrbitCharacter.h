@@ -11,7 +11,7 @@ class USpringArmComponent;
 class UCameraComponent;
 
 UCLASS()
-class AShanheOrbitCharacter : public ACharacter
+class SHANHEMMO_API AShanheOrbitCharacter : public ACharacter
 {
 	GENERATED_BODY()
 
