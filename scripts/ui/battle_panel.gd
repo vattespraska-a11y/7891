@@ -10,30 +10,13 @@ signal stats_changed(hp: int, qi: int, potions: int)
 
 const BattleLogicScript := preload("res://scripts/battle/battle_logic.gd")
 const BattleDataScript := preload("res://scripts/battle/battle_data.gd")
+const BattleViewModel := preload("res://scripts/ui/battle_view_model.gd")
 const Sfx := preload("res://scripts/audio/sfx_player.gd")
-const ACTION_LABELS := {"attack": "攻击", "skill": "剑招", "guard": "守势", "potion": "服药"}
-const ACTION_HINTS := {
-	"attack": "[1] +5内",
-	"skill": "[2] -10内 · 1.8×",
-	"guard": "[3] 减伤50% · +8内",
-	"potion": "[4] +%d血" % BattleDataScript.POTION_HEAL,
-}
-const ACTION_HINTS_MOBILE := {
-	"attack": "+5内 · 破势",
-	"skill": "-10内 · 1.8×",
-	"guard": "减伤/振刀 +8内",
-	"potion": "+%d气血" % BattleDataScript.POTION_HEAL,
-}
 const ACTION_ICONS := {
 	"attack": "res://assets/icons/icon_attack_r4.png",
 	"skill": "res://assets/icons/icon_sword_skill_r4.png",
 	"guard": "res://assets/icons/icon_guard_r4.png",
 	"potion": "res://assets/icons/icon_potion_r4.png",
-}
-const INTENT_ICONS := {
-	"attack": "res://assets/icons/icon_enemy_attack_r4.png",
-	"charge": "res://assets/icons/icon_enemy_charge_r4.png",
-	"heavy": "res://assets/icons/icon_enemy_heavy_r4.png",
 }
 
 var logic: RefCounted
@@ -151,7 +134,6 @@ func _build() -> void:
 	margin.add_theme_constant_override("margin_top", 10)
 	margin.add_theme_constant_override("margin_bottom", 12)
 	panel.add_child(margin)
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	var box := VBoxContainer.new()
 	box.name = "BattleHudBox"
@@ -410,7 +392,7 @@ func _action_button(parent: Control, action: String) -> Button:
 	hb.add_child(vb)
 
 	var title := Label.new()
-	title.text = str(ACTION_LABELS.get(action, action))
+	title.text = BattleViewModel.action_label(action)
 	title.add_theme_font_size_override("font_size", 28)
 	title.add_theme_color_override("font_color", UiTheme.TEXT)
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -418,7 +400,7 @@ func _action_button(parent: Control, action: String) -> Button:
 
 	var sub := Label.new()
 	sub.name = "HintSub"
-	sub.text = str(ACTION_HINTS.get(action, ""))
+	sub.text = BattleViewModel.action_hint(action, false)
 	sub.add_theme_font_size_override("font_size", 17)
 	sub.add_theme_color_override("font_color", Color("#c8b68e"))
 	sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -449,6 +431,7 @@ func start(id: String) -> void:
 	logic.call("set_battle_id", battle_id)
 	visible = true
 	_busy = false
+	_clear_popups()
 	Sfx.set_bgm_combat(true)
 	if _stage_host != null:
 		_stage_host.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -526,44 +509,29 @@ func resolve_action(action: String) -> void:
 	if not logic.call("is_over"):
 		_set_actions_enabled(true)
 
+func _clear_popups() -> void:
+	if _popup_layer == null:
+		return
+	for child: Node in _popup_layer.get_children():
+		child.queue_free()
+
 func _on_stage_impact(target: String, amount: int, kind: String) -> void:
 	if logic == null:
 		return
-	var vp := get_viewport_rect().size
-	if target == "enemy":
-		if kind == "charge":
-			_spawn_popup(Vector2(vp.x * 0.68, vp.y * 0.28), "蓄力！", Color("#ff7b54"), 42)
-			return
-		if kind == "break":
-			_spawn_popup(Vector2(vp.x * 0.68, vp.y * 0.22), "架势破防！可【处决】", Color("#ffe066"), 44)
-			return
-		if kind == "stunned":
-			_spawn_popup(Vector2(vp.x * 0.68, vp.y * 0.28), "破防失衡！", Color("#f2d06b"), 40)
-			return
-		if kind == "parried":
+	var spec := BattleViewModel.impact_popup_spec(target, amount, kind)
+	match str(spec["sync_hp"]):
+		"enemy":
 			_disp_e_hp = int(logic.get("enemy_hp"))
 			_update_top_bars()
-			_spawn_popup(Vector2(vp.x * 0.50, vp.y * 0.24), "金铁振刀！反伤 -%d" % amount, Color("#ffe373"), 50)
-			return
-		_disp_e_hp = int(logic.get("enemy_hp"))
-		_update_top_bars()
-		var col := Color("#ffe066") if kind == "execute" else (Color("#7ee8ff") if (kind == "skill" or kind == "ultimate") else Color("#fff0c8"))
-		var prefix := "处决 -" if kind == "execute" else ("绝技 -" if kind == "ultimate" else ("剑招 -" if kind == "skill" else "-"))
-		_spawn_popup(Vector2(vp.x * 0.67, vp.y * 0.30), "%s%d" % [prefix, amount], col, 58 if (kind == "execute" or kind == "ultimate") else (52 if kind == "skill" else 44))
-	else:
-		if kind == "guard_stance":
-			_spawn_popup(Vector2(vp.x * 0.33, vp.y * 0.30), "守势 +%d内" % amount, Color("#f4d67a"), 36)
-			return
-		if kind == "heal":
+		"heal":
 			_disp_p_hp = mini(int(logic.get("player_max_hp")), _disp_p_hp + amount)
 			_update_top_bars()
-			_spawn_popup(Vector2(vp.x * 0.33, vp.y * 0.28), "+%d 气血" % amount, Color("#6ee89e"), 44)
-			return
-		_disp_p_hp = int(logic.get("hp"))
-		_update_top_bars()
-		var txt := "格挡 -%d" % amount if kind == "guarded" else ("重击 -%d" % amount if kind == "heavy" else "-%d" % amount)
-		var col := Color("#f0d378") if kind == "guarded" else (Color("#ff5244") if kind == "heavy" else Color("#ffb090"))
-		_spawn_popup(Vector2(vp.x * 0.33, vp.y * 0.30), txt, col, 52 if kind == "heavy" else 42)
+		"player":
+			_disp_p_hp = int(logic.get("hp"))
+			_update_top_bars()
+	var vp := get_viewport_rect().size
+	var anchor: Vector2 = spec["anchor"]
+	_spawn_popup(Vector2(vp.x * anchor.x, vp.y * anchor.y), str(spec["text"]), spec["color"] as Color, int(spec["font_size"]))
 
 func _spawn_popup(pos: Vector2, text: String, color: Color, fsize: int) -> void:
 	if _popup_layer == null:
@@ -617,19 +585,19 @@ func _update_top_bars() -> void:
 		_e_hp_txt.text = "%d / %d" % [_disp_e_hp, e_max]
 	if _e_posture_bar != null:
 		var pos_v := int(logic.get("enemy_posture"))
-		var broken := bool(logic.get("enemy_broken"))
+		var p_view := BattleViewModel.posture_state(pos_v, bool(logic.get("enemy_broken")))
 		_e_posture_bar.call("set_stat", float(pos_v), 100.0)
-		_e_posture_bar.set("fill_color", Color("#ff7648") if broken else Color("#e2b752"))
+		_e_posture_bar.set("fill_color", p_view["fill_color"])
 		if _e_posture_txt != null:
-			_e_posture_txt.text = "架势破防！按 [5] 施展处决" if broken else "敌方架势 %d / 100（守势克重击可振刀）" % pos_v
+			_e_posture_txt.text = str(p_view["text"])
 	if _p_ult_bar != null:
 		var g := int(logic.get("sword_gauge"))
+		var g_view := BattleViewModel.sword_gauge_state(g)
 		_p_ult_bar.call("set_stat", float(g), 100.0)
-		_p_ult_bar.set("fill_color", Color("#6df0c8") if g >= 100 else Color("#4ea88e"))
+		_p_ult_bar.set("fill_color", g_view["fill_color"])
 		if _p_ult_txt != null:
-			var ult_name := str(GameState.style_info().get("ult_name", "听雨剑气"))
-			_p_ult_txt.text = "绝技就绪" if g >= 100 else "剑势 %d%%" % g
-			_p_ult_txt.tooltip_text = ult_name
+			_p_ult_txt.text = str(g_view["text"])
+			_p_ult_txt.tooltip_text = str(GameState.style_info().get("ult_name", "听雨剑气"))
 
 func _set_actions_enabled(enabled: bool) -> void:
 	for action: String in _buttons:
@@ -658,6 +626,7 @@ func remaining_resources() -> Dictionary:
 
 func close_and_release(victory: bool) -> void:
 	Sfx.set_bgm_combat(false)
+	_clear_popups()
 	if _stage != null:
 		_stage.clear_fighters()
 	if _stage_host != null:
@@ -688,68 +657,43 @@ func _refresh() -> void:
 	_title.text = "交手 · %s" % str(l.get("enemy_name"))
 	_enemy_label.text = "%s　气血 %d / %d" % [str(l.get("enemy_name")), int(l.get("enemy_hp")), int(l.get("enemy_max_hp"))]
 	var next := str(l.call("enemy_next_action"))
+	var over := bool(l.call("is_over"))
 	if _round_txt != null:
 		_round_txt.text = "第 %d 合" % (int(l.get("round_no")) + 1)
-	if next == "":
-		_intent_label.text = "胜负已分" if l.call("is_over") else ""
-		if _intent_badge_txt != null:
-			_intent_badge_txt.text = "胜负已分" if l.call("is_over") else ""
-	else:
-		var label_str := str(BattleLogicScript.enemy_action_label(next))
-		if next == "heavy":
-			_intent_label.text = "⚠ 敌方蓄力完毕·下回【%s】！建议【守势】格挡" % label_str
-			_intent_label.add_theme_color_override("font_color", Color("#ff8a6b"))
-		elif next == "charge":
-			_intent_label.text = "敌方下一手：%s（蓄势无伤，可趁机出招）" % label_str
-			_intent_label.add_theme_color_override("font_color", Color("#f2cf78"))
-		else:
-			_intent_label.text = "敌方下一手：" + label_str
-			_intent_label.add_theme_color_override("font_color", Color("#f0cf7a"))
-		if _intent_badge_txt != null:
-			_intent_badge_txt.text = "⚠ 下回重击·宜守" if next == "heavy" else ("下回蓄力·宜攻" if next == "charge" else "下回：普攻")
-			_intent_badge_txt.add_theme_color_override("font_color", Color("#ff8a6b") if next == "heavy" else Color("#f6d57a"))
-		var ipath := str(INTENT_ICONS.get(next, ""))
-		if _intent_icon != null and ipath != "" and ResourceLoader.exists(ipath):
-			_intent_icon.texture = load(ipath)
-	_player_label.text = "沈砚　气血 %d / %d　内力 %d　药 × %d　攻 %d / 防 %d" % [
+	var intent := BattleViewModel.intent_display(next, over)
+	_intent_label.text = str(intent["label"])
+	_intent_label.add_theme_color_override("font_color", intent["label_color"] as Color)
+	if _intent_badge_txt != null:
+		_intent_badge_txt.text = str(intent["badge"])
+		_intent_badge_txt.add_theme_color_override("font_color", intent["badge_color"] as Color)
+	var ipath := str(intent["icon_path"])
+	if _intent_icon != null and ipath != "" and ResourceLoader.exists(ipath):
+		_intent_icon.texture = load(ipath)
+	_player_label.text = BattleViewModel.player_summary(
 		int(l.get("hp")), int(l.get("player_max_hp")), int(l.get("qi")),
 		int(l.get("potions")), int(l.get("player_attack")), int(l.get("player_defense"))
-	]
+	)
 	stats_changed.emit(int(l.get("hp")), int(l.get("qi")), int(l.get("potions")))
-	var lines: Array = l.get("log_lines")
-	if lines.is_empty():
-		var intro := str(l.get("intro_log"))
-		_log_label.text = intro if intro != "" else "拔剑对峙，静候先机。（快捷键 1 攻 / 2 剑 / 3 守 / 4 药）"
-	else:
-		var tail := lines.slice(maxi(0, lines.size() - 4))
-		_log_label.text = "\n".join(PackedStringArray(tail))
+	_log_label.text = BattleViewModel.log_tail_text(l.get("log_lines") as Array, str(l.get("intro_log")))
 	var avail: Dictionary = l.call("available_actions")
 	var is_mobile := GameState.is_mobile_ui()
+	var highlight_guard := bool(intent["highlight_guard"])
 	for action: String in _buttons:
 		var btn := _buttons[action] as Button
 		btn.disabled = not avail.get(action, false)
 		var sub := btn.find_child("HintSub", true, false) as Label
 		if sub != null:
-			sub.text = str(ACTION_HINTS_MOBILE.get(action, "")) if is_mobile else str(ACTION_HINTS.get(action, ""))
-		# 敌方重击预警时高亮守势键，给玩家清晰直觉提示
-		if action == "guard" and next == "heavy" and not btn.disabled:
+			sub.text = BattleViewModel.action_hint(action, is_mobile)
+		if action == "guard" and highlight_guard and not btn.disabled:
 			btn.add_theme_stylebox_override("normal", UiTheme.button_style(0.92, 1.0))
 		else:
 			btn.add_theme_stylebox_override("normal", UiTheme.button_style(0.84, 0.85))
 	if _special_btn != null:
-		var broken := bool(l.get("enemy_broken"))
-		var gauge := int(l.get("sword_gauge"))
-		if broken and not l.call("is_over"):
-			_special_action = "execute"
-			_special_btn.text = "处决·斩" if is_mobile else "[5] 处决·斩"
-			_special_btn.visible = true
-			_special_btn.disabled = false
-		elif gauge >= 100 and not l.call("is_over"):
-			_special_action = "ultimate"
-			var uname := str(GameState.style_info().get("ult_name", "剑气"))
-			_special_btn.text = uname if is_mobile else ("[5] " + uname)
-			_special_btn.visible = true
-			_special_btn.disabled = false
-		else:
-			_special_action = ""
-			_special_btn.visible = false
+		var sp := BattleViewModel.special_button_state(
+			bool(l.get("enemy_broken")), int(l.get("sword_gauge")), over,
+			is_mobile, str(GameState.style_info().get("ult_name", "剑气"))
+		)
+		_special_action = str(sp["action"])
+		_special_btn.text = str(sp["text"])
+		_special_btn.visible = bool(sp["visible"])
+		_special_btn.disabled = bool(sp["disabled"])

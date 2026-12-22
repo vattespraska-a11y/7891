@@ -4,6 +4,7 @@ extends RefCounted
 ## Pure logic so it can be tested headlessly.
 
 const D := preload("res://scripts/battle/battle_data.gd")
+const Catalog := preload("res://scripts/inventory/item_catalog.gd")
 
 const ACTIONS: Array[String] = ["attack", "skill", "guard", "potion"]
 
@@ -327,26 +328,18 @@ func take_turn(action: String) -> Dictionary:
 			log_lines.append("沈砚乘势施展【山河处决】，斩出 %d 点重伤！" % dmg)
 		"ultimate":
 			sword_gauge = 0
-			var mult := 2.0
-			var posture_hit := 45
-			var ult_title := "听雨剑气"
-			var heal_amt := 0
-			match martial_style:
-				"wudang":
-					mult = 1.85
-					ult_title = "太极剑气"
-					heal_amt = 24
-					qi = mini(D.PLAYER_MAX_QI, qi + 10)
-				"shaolin":
-					mult = 1.45
-					ult_title = "金钟护体"
-					heal_amt = 35
-					guarding = true
-					result["guarded"] = true
-				"huashan":
-					mult = 2.35
-					posture_hit = 60
-					ult_title = "山河剑域"
+			var st := Catalog.style_for(martial_style)
+			var mult := float(st.get("ult_mult", 2.0))
+			var posture_hit := int(st.get("ult_posture", 45))
+			var ult_title := str(st.get("ult_name", "听雨剑气"))
+			var heal_amt := int(st.get("ult_heal", 0))
+			var qi_gain := int(st.get("ult_qi", 0))
+			if qi_gain > 0:
+				qi = mini(D.PLAYER_MAX_QI, qi + qi_gain)
+				result["qi_gain"] = qi_gain
+			if bool(st.get("ult_guard", false)):
+				guarding = true
+				result["guarded"] = true
 			var dmg := damage_formula(player_attack, mult * broken_bonus, 0)
 			enemy_hp = maxi(0, enemy_hp - dmg)
 			result["player_damage"] = dmg
@@ -412,7 +405,8 @@ func take_turn(action: String) -> Dictionary:
 		if wuxia_depth and guarding and eaction == "heavy":
 			result["parried"] = true
 			edmg = floori(float(edmg) * 0.5)
-			var counter_mult := 0.9 if martial_style == "wudang" else 0.55
+			var st_parry := Catalog.style_for(martial_style)
+			var counter_mult := float(st_parry.get("parry_mult", 0.55))
 			var counter := maxi(5, roundi(float(player_attack) * counter_mult))
 			enemy_hp = maxi(1, enemy_hp - counter)
 			result["parry_damage"] = counter

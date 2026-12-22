@@ -358,13 +358,18 @@ func accept_next_bounty() -> Dictionary:
 	changed.emit()
 	return {"ok": true, "text": bounty_status_text()}
 
-func advance_bounty(kind: String, delta: int = 1) -> Dictionary:
+func _advance_bounty_silent(kind: String, delta: int = 1) -> Dictionary:
 	var step := BountyRules.advance(kind, bounty_kind, bounty_progress, bounty_goal, delta)
 	if not bool(step["changed"]):
 		return {}
 	bounty_progress = int(step["progress"])
-	changed.emit()
 	return {"completed": bool(step["completed"]), "text": bounty_status_text()}
+
+func advance_bounty(kind: String, delta: int = 1) -> Dictionary:
+	var res := _advance_bounty_silent(kind, delta)
+	if not res.is_empty():
+		changed.emit()
+	return res
 
 ## Applies the complete bounty reward atomically and notifies subscribers once.
 func claim_bounty_reward() -> Dictionary:
@@ -431,6 +436,90 @@ func apply_battle_resources(remaining_hp: int, remaining_potions: int) -> void:
 	hp = clampi(remaining_hp, 1, effective_max_hp())
 	potions = maxi(0, remaining_potions)
 	changed.emit()
+
+## Atomic encounter bookkeeping before launching a wild combat encounter (1 changed emit).
+func record_combat_encounter(rarity: String) -> Dictionary:
+	var dirty := false
+	if rarity != "":
+		encounter_rarities_used.append(rarity)
+		dirty = true
+	var bounty_res := _advance_bounty_silent("explore", 1)
+	if not bounty_res.is_empty():
+		dirty = true
+	if dirty:
+		changed.emit()
+	return bounty_res
+
+## Atomic non-combat encounter settlement: applies rarity, explore bounty, and all
+## payload rewards before emitting changed once.
+func settle_encounter_reward(rarity: String, payload: Dictionary) -> Dictionary:
+	var dirty := false
+	var parts: Array[String] = []
+	var level_up := {}
+	if rarity != "":
+		encounter_rarities_used.append(rarity)
+		dirty = true
+	var bounty_res := _advance_bounty_silent("explore", 1)
+	if not bounty_res.is_empty():
+		dirty = true
+	var cult := int(payload.get("cultivation", 1))
+	if cult > 0:
+		var at_cap := level >= max_level()
+		level_up = _apply_cultivation_silent(cult)
+		if not at_cap:
+			dirty = true
+		parts.append("修为 +%d" % int(level_up.get("gained", cult)))
+		if int(level_up.get("levels_gained", 0)) > 0:
+			parts.append("突破至%s%d层！" % [str(level_up.get("realm", "")), int(level_up.get("level", level))])
+	var item_id := str(payload.get("item", ""))
+	var item_cnt := int(payload.get("item_count", 1))
+	if item_id != "" and item_cnt > 0:
+		if _gain_item_silent(item_id, item_cnt):
+			dirty = true
+		parts.append("%s ×%d" % [item_display_name(item_id), item_cnt])
+	var gold_gain := int(payload.get("gold", 0))
+	if gold_gain > 0:
+		gold = maxi(0, gold + gold_gain)
+		dirty = true
+		parts.append("银两 +%d" % gold_gain)
+	var rep_gain := int(payload.get("reputation", 0))
+	if rep_gain != 0:
+		_add_reputation_silent(rep_gain)
+		dirty = true
+		parts.append("声望 %+d" % rep_gain)
+	var hp_delta := int(payload.get("hp_delta", 0))
+	if hp_delta != 0:
+		hp = clampi(hp + hp_delta, 1, effective_max_hp())
+		dirty = true
+		parts.append("气血 %+d" % hp_delta)
+	if dirty:
+		changed.emit()
+	return {"parts": parts, "bounty": bounty_res, "level_up": level_up}
+
+## Atomic battle victory resource/bounty/wild-reward settlement (1 changed emit).
+func settle_battle_victory_rewards(remaining: Dictionary, is_wild: bool, wild_payload: Dictionary = {}, wild_gold: int = 15) -> Dictionary:
+	var dirty := false
+	if not remaining.is_empty():
+		hp = clampi(int(remaining.get("hp", hp)), 1, effective_max_hp())
+		potions = maxi(0, int(remaining.get("potions", potions)))
+		dirty = true
+	var level_up := {}
+	if is_wild:
+		var cult := int(wild_payload.get("cultivation", 2))
+		if cult > 0:
+			var at_cap := level >= max_level()
+			level_up = _apply_cultivation_silent(cult)
+			if not at_cap:
+				dirty = true
+		if wild_gold > 0:
+			gold = maxi(0, gold + wild_gold)
+			dirty = true
+	var bounty_res := _advance_bounty_silent("combat", 1)
+	if not bounty_res.is_empty():
+		dirty = true
+	if dirty:
+		changed.emit()
+	return {"bounty": bounty_res, "level_up": level_up}
 
 func inventory_snapshot() -> Dictionary:
 	return inventory.duplicate(true)

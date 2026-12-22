@@ -298,10 +298,9 @@ func _interact_encounter(enc: EncounterNode3D) -> void:
 	var rar := enc.rarity()
 	enc.mark_used()
 	EncounterDB.mark_used(enc_id, reg_id, GameClock.game_minutes)
-	GameState.record_encounter(rar)
-	GameState.advance_bounty("explore", 1)
 
 	if kind == "combat":
+		GameState.record_combat_encounter(rar)
 		_pending_wild_payload = p.duplicate(true)
 		var bid := "wild_" + enc_id
 		if not preload("res://scripts/battle/battle_data.gd").has_battle(bid):
@@ -309,31 +308,8 @@ func _interact_encounter(enc: EncounterNode3D) -> void:
 		_start_battle(bid)
 		return
 
-	var parts: Array[String] = []
-	var cult := int(p.get("cultivation", 1))
-	if cult > 0:
-		var lv := GameState.add_cultivation(cult)
-		parts.append("修为 +%d" % int(lv.get("gained", cult)))
-		if int(lv.get("levels_gained", 0)) > 0:
-			parts.append("突破至%s%d层！" % [str(lv.get("realm", "")), int(lv.get("level", GameState.level))])
-	var item_id := str(p.get("item", ""))
-	var item_cnt := int(p.get("item_count", 1))
-	if item_id != "" and item_cnt > 0:
-		GameState.gain_item(item_id, item_cnt)
-		parts.append("%s ×%d" % [GameState.item_display_name(item_id), item_cnt])
-	var gold_gain := int(p.get("gold", 0))
-	if gold_gain > 0:
-		GameState.add_gold(gold_gain)
-		parts.append("银两 +%d" % gold_gain)
-	var rep_gain := int(p.get("reputation", 0))
-	if rep_gain != 0:
-		GameState.add_reputation(rep_gain)
-		parts.append("声望 %+d" % rep_gain)
-	var hp_delta := int(p.get("hp_delta", 0))
-	if hp_delta != 0:
-		GameState.apply_encounter_hp(hp_delta)
-		parts.append("气血 %+d" % hp_delta)
-
+	var settled := GameState.settle_encounter_reward(rar, p)
+	var parts: Array[String] = settled["parts"]
 	var suffix := "（%s）" % " · ".join(PackedStringArray(parts)) if not parts.is_empty() else ""
 	hud.show_toast("【%s】%s%s" % [enc.title(), str(p.get("text", "")), suffix])
 	GameState.save_game(_save_path)
@@ -424,15 +400,8 @@ func _on_battle_closed(battle_id: String, victory: bool) -> void:
 	_in_battle = false
 	if victory:
 		var remaining := _battle_panel.remaining_resources() if _battle_panel != null else {}
-		if not remaining.is_empty():
-			GameState.apply_battle_resources(remaining.hp, remaining.potions)
-		if battle_id.begins_with("wild_"):
-			var cult := int(_pending_wild_payload.get("cultivation", 2))
-			if cult > 0:
-				GameState.add_cultivation(cult)
-			GameState.add_gold(15)
-			_pending_wild_payload.clear()
-		GameState.advance_bounty("combat", 1)
+		GameState.settle_battle_victory_rewards(remaining, battle_id.begins_with("wild_"), _pending_wild_payload)
+		_pending_wild_payload.clear()
 		var leave_res := GameState.leave_battle(battle_id, true, _save_path)
 		world.apply_state()
 		hud.refresh()

@@ -49,6 +49,9 @@ func _run_all() -> void:
 		"test_bounty_atomic_notifications_and_rules",
 		"test_quest_rules_conditions_and_dq05_rollback",
 		"test_hud_viewmodel_online_visibility_and_copy",
+		"test_battle_data_catalog_and_styles",
+		"test_battle_viewmodel_presentation",
+		"test_atomic_encounter_and_battle_settlement",
 		"test_battle_logic_combat_and_posture_execute",
 		"test_bounty_alternation_and_level_bands",
 		"test_hd2d_3d_glbs_and_pixel_textures_load",
@@ -1439,5 +1442,143 @@ func test_hud_viewmodel_online_visibility_and_copy() -> bool:
 	hud.queue_free()
 	world.queue_free()
 	await process_frame
+	gs.reset_new_game()
+	return true
+
+func test_battle_data_catalog_and_styles() -> bool:
+	const BattleData := preload("res://scripts/battle/battle_data.gd")
+	const BattleLogicScript := preload("res://scripts/battle/battle_logic.gd")
+	const Catalog := preload("res://scripts/inventory/item_catalog.gd")
+
+	var all_battles := BattleData.battles()
+	_check(all_battles.is_read_only() and all_battles.size() == 14, "battles_json_loaded_read_only_14")
+	var ch3 := BattleData.profile_for("ch3_chutie")
+	_check(ch3.is_read_only() and ch3["cycle"].is_read_only() and int(ch3["enemyMaxHp"]) == 130, "battles_profile_read_only_and_typed")
+	_check(BattleData.profile_for("nonexistent_id").is_empty() and not BattleData.has_battle("nonexistent_id"), "battles_unknown_id_empty")
+	_check(BattleData.cycle_actions("liheng") == ["attack", "attack", "charge", "heavy"], "battles_cycle_actions_liheng")
+
+	# Style ultimates & Wudang parry read directly from catalog.json
+	var styles := Catalog.styles()
+	for sid: String in ["qingxi", "wudang", "shaolin", "huashan"]:
+		var st: Dictionary = styles[sid]
+		_check(st.is_read_only() and float(st["ult_mult"]) > 1.0 and float(st["parry_mult"]) > 0.0, "catalog_style_combat_fields_" + sid)
+
+	# Shaolin ultimate heals & guards; Wudang ultimate heals & gains qi; Huashan deals highest burst & 60 posture
+	var b_shao := BattleLogicScript.new(50, 0)
+	b_shao.wuxia_depth = true
+	b_shao.martial_style = "shaolin"
+	b_shao.sword_gauge = 100
+	var r_shao := b_shao.take_turn("ultimate")
+	_check(r_shao.ok and r_shao.heal == 35 and r_shao.guarded and b_shao.last_log().contains("金钟护体") or b_shao.log_lines[0].contains("金钟护体"), "style_shaolin_ult_catalog_driven")
+
+	var b_wu := BattleLogicScript.new(60, 0)
+	b_wu.wuxia_depth = true
+	b_wu.martial_style = "wudang"
+	b_wu.qi = 10
+	b_wu.sword_gauge = 100
+	var r_wu := b_wu.take_turn("ultimate")
+	_check(r_wu.ok and r_wu.heal == 24 and b_wu.qi == 20 and b_wu.log_lines[0].contains("太极剑气"), "style_wudang_ult_catalog_driven")
+
+	var b_hua := BattleLogicScript.new(100, 0)
+	b_hua.wuxia_depth = true
+	b_hua.martial_style = "huashan"
+	b_hua.sword_gauge = 100
+	var r_hua := b_hua.take_turn("ultimate")
+	_check(r_hua.ok and b_hua.enemy_posture == 60 and b_hua.log_lines[0].contains("山河剑域"), "style_huashan_ult_catalog_driven")
+
+	# Wudang parry counter exceeds Qingxi parry counter via catalog parry_mult
+	var p_wu := BattleLogicScript.new(100, 0)
+	p_wu.wuxia_depth = true
+	p_wu.martial_style = "wudang"
+	p_wu.enemy_step = 3  # heavy
+	var pr_wu := p_wu.take_turn("guard")
+	var p_qx := BattleLogicScript.new(100, 0)
+	p_qx.wuxia_depth = true
+	p_qx.martial_style = "qingxi"
+	p_qx.enemy_step = 3  # heavy
+	var pr_qx := p_qx.take_turn("guard")
+	_check(pr_wu.parried and pr_qx.parried and int(pr_wu.parry_damage) > int(pr_qx.parry_damage), "style_wudang_parry_mult_stronger")
+	return true
+
+func test_battle_viewmodel_presentation() -> bool:
+	const BattleViewModel := preload("res://scripts/ui/battle_view_model.gd")
+	const Catalog := preload("res://scripts/inventory/item_catalog.gd")
+
+	_check(BattleViewModel.action_hint("potion", false).contains(str(Catalog.POTION_HEAL)), "battle_vm_potion_hint_pc_uses_catalog")
+	_check(BattleViewModel.action_hint("potion", true).contains(str(Catalog.POTION_HEAL)), "battle_vm_potion_hint_mobile_uses_catalog")
+
+	var heavy := BattleViewModel.intent_display("heavy", false)
+	var charge := BattleViewModel.intent_display("charge", false)
+	var over := BattleViewModel.intent_display("", true)
+	_check(heavy.highlight_guard and str(heavy.badge).contains("重击") and str(heavy.icon_path) != "", "battle_vm_intent_heavy")
+	_check(not charge.highlight_guard and str(charge.badge).contains("蓄力"), "battle_vm_intent_charge")
+	_check(str(over.label) == "胜负已分" and str(over.icon_path) == "", "battle_vm_intent_over")
+
+	# Execute takes priority over ultimate when both ready; hidden when battle over
+	var sp_exec := BattleViewModel.special_button_state(true, 100, false, false, "听雨剑气")
+	var sp_ult := BattleViewModel.special_button_state(false, 100, false, false, "太极剑气")
+	var sp_mob := BattleViewModel.special_button_state(false, 100, false, true, "太极剑气")
+	var sp_done := BattleViewModel.special_button_state(true, 100, true, false, "听雨剑气")
+	_check(sp_exec.action == "execute" and sp_exec.visible and str(sp_exec.text) == "[5] 处决·斩", "battle_vm_special_execute_priority")
+	_check(sp_ult.action == "ultimate" and sp_ult.visible and str(sp_ult.text) == "[5] 太极剑气", "battle_vm_special_ultimate_pc")
+	_check(sp_mob.action == "ultimate" and str(sp_mob.text) == "太极剑气", "battle_vm_special_ultimate_mobile")
+	_check(not sp_done.visible and sp_done.action == "", "battle_vm_special_hidden_when_over")
+
+	_check(str(BattleViewModel.posture_state(100, true).text).contains("处决"), "battle_vm_posture_broken")
+	_check(str(BattleViewModel.sword_gauge_state(100).text) == "绝技就绪", "battle_vm_gauge_ready")
+	_check(BattleViewModel.log_tail_text([], "开场对峙") == "开场对峙", "battle_vm_log_intro")
+	_check(BattleViewModel.log_tail_text(["a", "b", "c", "d", "e"], "") == "b\nc\nd\ne", "battle_vm_log_tail_last_4")
+
+	var pop_parry := BattleViewModel.impact_popup_spec("enemy", 11, "parried")
+	var pop_heal := BattleViewModel.impact_popup_spec("player", 35, "heal")
+	var pop_heavy := BattleViewModel.impact_popup_spec("player", 28, "heavy")
+	_check(str(pop_parry.text) == "金铁振刀！反伤 -11" and str(pop_parry.sync_hp) == "enemy", "battle_vm_popup_parry")
+	_check(str(pop_heal.text) == "+35 气血" and str(pop_heal.sync_hp) == "heal", "battle_vm_popup_heal")
+	_check(str(pop_heavy.text) == "重击 -28" and str(pop_heavy.sync_hp) == "player", "battle_vm_popup_heavy")
+	return true
+
+func test_atomic_encounter_and_battle_settlement() -> bool:
+	var gs := root.get_node("GameState")
+	gs.reset_new_game()
+	# Activate explore bounty first so bounty advance is also included in the atomic encounter
+	gs.last_bounty_kind = "combat"
+	gs.accept_next_bounty()
+	_check(gs.bounty_kind == "explore", "atomic_setup_explore_bounty")
+
+	var hits: Array = []
+	var on_changed := func() -> void:
+		hits.append([gs.cultivation, gs.item_count("herb"), gs.gold, gs.reputation, gs.hp, gs.bounty_progress, gs.encounter_rarities_used.size()])
+	gs.changed.connect(on_changed)
+
+	# Single encounter payload mutating 7 fields must emit changed EXACTLY ONCE
+	var settled: Dictionary = gs.settle_encounter_reward("rare", {
+		"cultivation": 2,
+		"item": "herb",
+		"item_count": 2,
+		"gold": 25,
+		"reputation": 3,
+		"hp_delta": -10,
+	})
+	_check(hits.size() == 1, "encounter_reward_emits_single_changed")
+	_check(hits[0] == [2, 2, 55, 3, 90, 1, 1], "encounter_reward_exposes_only_final_state")
+	_check((settled["parts"] as Array).size() == 5, "encounter_reward_returns_all_parts")
+
+	# Combat encounter pre-bookkeeping emits changed ONCE
+	hits.clear()
+	gs.record_combat_encounter("common")
+	_check(hits.size() == 1 and gs.bounty_progress == 2 and gs.encounter_rarities_used.size() == 2, "combat_encounter_record_single_changed")
+
+	# Wild battle victory settlement emits changed ONCE (HP + potions + wild cult + wild gold + combat bounty)
+	gs.changed.disconnect(on_changed)
+	gs.reset_new_game()
+	gs.accept_next_bounty()  # combat 0/2
+	var b_hits: Array = []
+	var on_b_changed := func() -> void:
+		b_hits.append([gs.hp, gs.potions, gs.cultivation, gs.gold, gs.bounty_progress])
+	gs.changed.connect(on_b_changed)
+	gs.settle_battle_victory_rewards({"hp": 72, "potions": 1}, true, {"cultivation": 2}, 15)
+	_check(b_hits.size() == 1 and b_hits[0] == [72, 1, 2, 45, 1], "wild_battle_victory_emits_single_changed")
+
+	gs.changed.disconnect(on_b_changed)
 	gs.reset_new_game()
 	return true

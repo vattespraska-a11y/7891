@@ -130,7 +130,13 @@
       "ult_name": "听雨剑气",
       "atk_bonus": 0,
       "def_bonus": 0,
-      "hp_bonus": 0
+      "hp_bonus": 0,
+      "ult_mult": 2.0,
+      "ult_posture": 45,
+      "ult_heal": 0,
+      "ult_qi": 0,
+      "ult_guard": false,
+      "parry_mult": 0.55
     },
     "wudang": {
       "name": "武当 · 太极剑",
@@ -138,7 +144,13 @@
       "ult_name": "太极剑气",
       "atk_bonus": 1,
       "def_bonus": 1,
-      "hp_bonus": 10
+      "hp_bonus": 10,
+      "ult_mult": 1.85,
+      "ult_posture": 45,
+      "ult_heal": 24,
+      "ult_qi": 10,
+      "ult_guard": false,
+      "parry_mult": 0.9
     },
     "shaolin": {
       "name": "少林 · 罗汉劲",
@@ -146,15 +158,27 @@
       "ult_name": "金钟护体",
       "atk_bonus": 0,
       "def_bonus": 3,
-      "hp_bonus": 25
+      "hp_bonus": 25,
+      "ult_mult": 1.45,
+      "ult_posture": 45,
+      "ult_heal": 35,
+      "ult_qi": 0,
+      "ult_guard": true,
+      "parry_mult": 0.55
     },
     "huashan": {
       "name": "华山 · 气宗剑",
-      "desc": "剑势凛冽 · 爆发最强 · 绝技【山河剑域】：2.3× 剑域绞杀并大幅破势",
+      "desc": "剑势凛冽 · 爆发最强 · 绝技【山河剑域】：2.35× 剑域绞杀并大幅破势",
       "ult_name": "山河剑域",
       "atk_bonus": 3,
       "def_bonus": 0,
-      "hp_bonus": 5
+      "hp_bonus": 5,
+      "ult_mult": 2.35,
+      "ult_posture": 60,
+      "ult_heal": 0,
+      "ult_qi": 0,
+      "ult_guard": false,
+      "parry_mult": 0.55
     }
   },
   "shop_goods": [

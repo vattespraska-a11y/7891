@@ -23,11 +23,18 @@ static func item_field(field: String) -> Dictionary:
 static func styles() -> Dictionary:
 	var result: Dictionary = DATA["martial_styles"].duplicate(true)
 	for row: Dictionary in result.values():
-		for field in ["atk_bonus", "def_bonus", "hp_bonus"]:
+		for field in ["atk_bonus", "def_bonus", "hp_bonus", "ult_posture", "ult_heal", "ult_qi"]:
 			row[field] = int(row[field])
+		for ffield in ["ult_mult", "parry_mult"]:
+			row[ffield] = float(row[ffield])
+		row["ult_guard"] = bool(row["ult_guard"])
 		row.make_read_only()
 	result.make_read_only()
 	return result
+
+static func style_for(style_id: String) -> Dictionary:
+	var table := styles()
+	return table.get(style_id, table["qingxi"]) as Dictionary
 
 static func goods() -> Array:
 	var rows: Array = DATA["shop_goods"].duplicate(true)

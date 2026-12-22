@@ -86,8 +86,13 @@ def check_catalog(doc: object) -> list[str]:
                 fields.append("ult_name")
             if not isinstance(row, dict) or not all(isinstance(row.get(k), str) and row[k] for k in fields):
                 errors.append(f"invalid {table}.{key}")
-            elif table == "martial_styles" and not all(type(row.get(k)) is int for k in ("hp_bonus", "atk_bonus", "def_bonus")):
-                errors.append(f"invalid bonuses for {key}")
+            elif table == "martial_styles":
+                if not all(type(row.get(k)) is int for k in ("hp_bonus", "atk_bonus", "def_bonus", "ult_posture", "ult_heal", "ult_qi")):
+                    errors.append(f"invalid bonuses for {key}")
+                elif not all(isinstance(row.get(k), (int, float)) and type(row.get(k)) is not bool and row[k] > 0 for k in ("ult_mult", "parry_mult")):
+                    errors.append(f"invalid combat multipliers for {key}")
+                elif type(row.get("ult_guard")) is not bool:
+                    errors.append(f"invalid ult_guard for {key}")
 
     goods = doc.get("shop_goods")
     supported = {"potion", "rest", "elixir_atk", "elixir_def", "steel_sword", "iron_armor"}
@@ -152,6 +157,50 @@ def check_catalog(doc: object) -> list[str]:
                 errors.append(f"invalid season_flavour.{skey}")
 
     return [f"data/catalog.json: {msg}" for msg in errors]
+
+
+def check_battles(doc: object) -> list[str]:
+    """Validate static battle profiles loaded by BattleData."""
+    if not isinstance(doc, dict) or doc.get("schemaVersion") != 1:
+        return ["data/battles.json: expected schemaVersion 1"]
+    errors: list[str] = []
+    battles = doc.get("battles")
+    required_ids = {
+        "liheng", "ch2_thug", "ch2_gesancheng", "ch2_liheng_spar",
+        "ch3_stair", "ch3_chutie", "ch3_herb_thief", "wild_skirmish",
+        "wild_enc.farmland.hound", "wild_enc.bamboo.assassin", "wild_enc.road.bandit",
+        "wild_enc.cliff.ravens", "wild_enc.shrine.trespasser", "wild_enc.wild.wolf",
+    }
+    if not isinstance(battles, dict) or not required_ids.issubset(battles):
+        return ["data/battles.json: missing required battle profiles"]
+    valid_types = {"attack", "charge", "heavy"}
+    for bid, row in battles.items():
+        if not isinstance(row, dict):
+            errors.append(f"invalid profile {bid}")
+            continue
+        if not isinstance(row.get("displayName"), str) or not row["displayName"]:
+            errors.append(f"{bid}: missing displayName")
+        if type(row.get("enemyMaxHp")) is not int or row["enemyMaxHp"] <= 0:
+            errors.append(f"{bid}: invalid enemyMaxHp")
+        if type(row.get("enemyAttack")) is not int or row["enemyAttack"] <= 0:
+            errors.append(f"{bid}: invalid enemyAttack")
+        if type(row.get("enemyDefense")) is not int or row["enemyDefense"] < 0:
+            errors.append(f"{bid}: invalid enemyDefense")
+        cycle = row.get("cycle")
+        if not isinstance(cycle, list) or len(cycle) == 0:
+            errors.append(f"{bid}: empty cycle")
+            continue
+        for step in cycle:
+            if (
+                not isinstance(step, dict)
+                or step.get("type") not in valid_types
+                or not isinstance(step.get("mult"), (int, float))
+                or type(step.get("mult")) is bool
+                or step["mult"] < 0
+            ):
+                errors.append(f"{bid}: invalid cycle step")
+                break
+    return [f"data/battles.json: {msg}" for msg in errors]
 
 
 def check_project(root: Path) -> tuple[int, int, int]:
@@ -242,6 +291,7 @@ def check_project(root: Path) -> tuple[int, int, int]:
         "chapter3-dialogue.json",
     ]
     required_json = dialogue_files + [
+        "battles.json",
         "encounters.json",
         "growth.json",
         "catalog.json",
@@ -262,6 +312,8 @@ def check_project(root: Path) -> tuple[int, int, int]:
 
     if "catalog.json" in loaded_json:
         errors.extend(check_catalog(loaded_json["catalog.json"]))
+    if "battles.json" in loaded_json:
+        errors.extend(check_battles(loaded_json["battles.json"]))
 
     # 三章对话文件节点可达与跳转目标完整性
     for df in dialogue_files:

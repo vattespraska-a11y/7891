@@ -1,0 +1,219 @@
+{
+  "schemaVersion": 1,
+  "battles": {
+    "liheng": {
+      "displayName": "厉横",
+      "enemyMaxHp": 100,
+      "enemyAttack": 14,
+      "enemyDefense": 2,
+      "cycle": [
+        { "type": "attack", "mult": 1.0 },
+        { "type": "attack", "mult": 1.0 },
+        { "type": "charge", "mult": 0.0 },
+        { "type": "heavy", "mult": 2.5 }
+      ],
+      "chargeLog": "厉横握紧刀柄，正在蓄力！",
+      "heavyLog": "厉横抡起一刀，势大力沉！",
+      "introLog": ""
+    },
+    "ch2_thug": {
+      "displayName": "药行打手",
+      "enemyMaxHp": 60,
+      "enemyAttack": 12,
+      "enemyDefense": 0,
+      "cycle": [
+        { "type": "attack", "mult": 1.0 },
+        { "type": "attack", "mult": 1.0 },
+        { "type": "charge", "mult": 0.0 },
+        { "type": "heavy", "mult": 2.2 }
+      ],
+      "chargeLog": "药行打手抡起短棍，正在蓄力！",
+      "heavyLog": "药行打手抡棍横扫！",
+      "introLog": "药行打手拎着短棍逼上来。"
+    },
+    "ch2_gesancheng": {
+      "displayName": "葛三秤",
+      "enemyMaxHp": 120,
+      "enemyAttack": 13,
+      "enemyDefense": 2,
+      "cycle": [
+        { "type": "attack", "mult": 1.0 },
+        { "type": "charge", "mult": 0.0 },
+        { "type": "heavy", "mult": 2.6 },
+        { "type": "attack", "mult": 1.0 },
+        { "type": "attack", "mult": 1.0 },
+        { "type": "charge", "mult": 0.0 },
+        { "type": "heavy", "mult": 2.6 }
+      ],
+      "chargeLog": "葛三秤甩开秤砣，正在蓄力！",
+      "heavyLog": "葛三秤抡起秤砣横扫！",
+      "introLog": "葛三秤把秤砣在掌心掂了掂。"
+    },
+    "ch2_liheng_spar": {
+      "displayName": "厉横（切磋）",
+      "enemyMaxHp": 100,
+      "enemyAttack": 14,
+      "enemyDefense": 2,
+      "cycle": [
+        { "type": "attack", "mult": 1.0 },
+        { "type": "charge", "mult": 0.0 },
+        { "type": "heavy", "mult": 2.5 }
+      ],
+      "chargeLog": "厉横握紧刀柄，正在蓄力！",
+      "heavyLog": "厉横抡起一刀，势大力沉！",
+      "introLog": "厉横横刀一立：‘这回换个砍法。’"
+    },
+    "ch3_stair": {
+      "displayName": "药行打手",
+      "enemyMaxHp": 80,
+      "enemyAttack": 12,
+      "enemyDefense": 1,
+      "cycle": [
+        { "type": "attack", "mult": 1.0 },
+        { "type": "charge", "mult": 0.0, "log": "打手抡起短棍，劲还没攒满！" },
+        { "type": "charge", "mult": 0.0, "log": "打手又攒一口劲，棍风更沉！" },
+        { "type": "heavy", "mult": 3.0, "log": "打手攒足两回劲，一棍砸下！" }
+      ],
+      "chargeLog": "药行打手抡起短棍，正在蓄力！",
+      "heavyLog": "药行打手攒足了劲，一棍砸下！",
+      "introLog": "打手把短棍往地上一顿。"
+    },
+    "ch3_chutie": {
+      "displayName": "褚铁",
+      "enemyMaxHp": 130,
+      "enemyAttack": 13,
+      "enemyDefense": 2,
+      "cycle": [
+        { "type": "attack", "mult": 1.0 },
+        { "type": "attack", "mult": 1.0 },
+        { "type": "charge", "mult": 0.0, "log": "褚铁压低刀身，正在蓄力！" },
+        { "type": "heavy", "mult": 2.5, "log": "褚铁抡刀劈下！" },
+        { "type": "attack", "mult": 1.0 },
+        { "type": "charge", "mult": 0.0, "log": "褚铁横刀蓄力，刀势未满！" },
+        { "type": "charge", "mult": 0.0, "log": "褚铁刀势又沉了一分！" },
+        { "type": "heavy", "mult": 3.0, "log": "褚铁攒足两回力，全力劈下！" }
+      ],
+      "chargeLog": "褚铁压低刀身，正在蓄力！",
+      "heavyLog": "褚铁抡刀劈下！",
+      "introLog": "褚铁横刀立在庵门前。"
+    },
+    "ch3_herb_thief": {
+      "displayName": "药行打手",
+      "enemyMaxHp": 100,
+      "enemyAttack": 13,
+      "enemyDefense": 2,
+      "cycle": [
+        { "type": "attack", "mult": 1.0 },
+        { "type": "charge", "mult": 0.0, "log": "打手举起药锄，劲还没攒满！" },
+        { "type": "charge", "mult": 0.0, "log": "打手又攒一回劲，锄头高举！" },
+        { "type": "heavy", "mult": 3.0, "log": "打手攒足两回劲，一锄刨下！" },
+        { "type": "charge", "mult": 0.0, "log": "打手举锄一顿，正在蓄力！" },
+        { "type": "heavy", "mult": 2.4, "log": "打手一锄头刨下！" }
+      ],
+      "chargeLog": "药行打手举起药锄，正在蓄力！",
+      "heavyLog": "药行打手一锄头刨下！",
+      "introLog": "打手拎着药锄，从篱笆后窜出。"
+    },
+    "wild_skirmish": {
+      "displayName": "江湖敌手",
+      "enemyMaxHp": 65,
+      "enemyAttack": 11,
+      "enemyDefense": 1,
+      "cycle": [
+        { "type": "attack", "mult": 1.0 },
+        { "type": "attack", "mult": 1.0 },
+        { "type": "charge", "mult": 0.0 },
+        { "type": "heavy", "mult": 2.1 }
+      ],
+      "chargeLog": "敌手压低身形，正在蓄力！",
+      "heavyLog": "敌手猛然欺身劈来！",
+      "introLog": "山野间杀气乍现，来者不善。"
+    },
+    "wild_enc.farmland.hound": {
+      "displayName": "荒野恶犬",
+      "enemyMaxHp": 50,
+      "enemyAttack": 10,
+      "enemyDefense": 0,
+      "cycle": [
+        { "type": "attack", "mult": 1.0 },
+        { "type": "charge", "mult": 0.0 },
+        { "type": "heavy", "mult": 2.0 }
+      ],
+      "chargeLog": "恶犬伏低前肢，呲牙蓄势！",
+      "heavyLog": "恶犬猛扑撕咬！",
+      "introLog": "两条瘦野狗从豆架后窜出。"
+    },
+    "wild_enc.bamboo.assassin": {
+      "displayName": "竹影刺客",
+      "enemyMaxHp": 85,
+      "enemyAttack": 14,
+      "enemyDefense": 1,
+      "cycle": [
+        { "type": "attack", "mult": 1.0 },
+        { "type": "charge", "mult": 0.0 },
+        { "type": "heavy", "mult": 2.4 }
+      ],
+      "chargeLog": "黑影隐入竹隙，寒刃微鸣！",
+      "heavyLog": "薄刃如电，直刺要害！",
+      "introLog": "竹影一动，薄刃贴着颈侧掠过。"
+    },
+    "wild_enc.road.bandit": {
+      "displayName": "山道剪径匪",
+      "enemyMaxHp": 75,
+      "enemyAttack": 12,
+      "enemyDefense": 1,
+      "cycle": [
+        { "type": "attack", "mult": 1.0 },
+        { "type": "attack", "mult": 1.0 },
+        { "type": "charge", "mult": 0.0 },
+        { "type": "heavy", "mult": 2.2 }
+      ],
+      "chargeLog": "剪径匪横起朴刀，正在蓄力！",
+      "heavyLog": "剪径匪大喝一声，力劈华山！",
+      "introLog": "两个短打汉子横在山道正中。"
+    },
+    "wild_enc.cliff.ravens": {
+      "displayName": "护巢山鸦群",
+      "enemyMaxHp": 55,
+      "enemyAttack": 11,
+      "enemyDefense": 0,
+      "cycle": [
+        { "type": "attack", "mult": 1.0 },
+        { "type": "charge", "mult": 0.0 },
+        { "type": "heavy", "mult": 2.0 }
+      ],
+      "chargeLog": "鸦群盘旋升空，准备俯冲！",
+      "heavyLog": "黑羽蔽日，鸦群疾冲扑下！",
+      "introLog": "崖壁鸦巢里扑出一片黑影。"
+    },
+    "wild_enc.shrine.trespasser": {
+      "displayName": "古祠背刀客",
+      "enemyMaxHp": 95,
+      "enemyAttack": 13,
+      "enemyDefense": 2,
+      "cycle": [
+        { "type": "attack", "mult": 1.0 },
+        { "type": "attack", "mult": 1.0 },
+        { "type": "charge", "mult": 0.0 },
+        { "type": "heavy", "mult": 2.5 }
+      ],
+      "chargeLog": "背刀客按紧刀柄，杀机骤起！",
+      "heavyLog": "寒光一闪，背刀客拔刀斩落！",
+      "introLog": "稻草堆里坐起一个背刀客，手按刀柄。"
+    },
+    "wild_enc.wild.wolf": {
+      "displayName": "荒坡孤狼",
+      "enemyMaxHp": 65,
+      "enemyAttack": 12,
+      "enemyDefense": 1,
+      "cycle": [
+        { "type": "attack", "mult": 1.0 },
+        { "type": "charge", "mult": 0.0 },
+        { "type": "heavy", "mult": 2.2 }
+      ],
+      "chargeLog": "灰狼喉间低吼，后腿蓄力！",
+      "heavyLog": "孤狼凌空扑击！",
+      "introLog": "一只灰狼拦在荒坡前，喉间低鸣。"
+    }
+  }
+}
