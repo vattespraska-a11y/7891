@@ -6,7 +6,7 @@
 
 | 分支 | 状态 | 内容 | 入口 |
 | --- | --- | --- | --- |
-| [`godot-2d`](https://github.com/vattespraska-a11y/7891/tree/godot-2d) | **当前活跃开发线** | Godot 4.7.2 · v0.10.0「青溪河谷」PC 预览版（含第 1~3 轮架构重构、Rust 游客联机与河谷 Blender 工程） | 切到 `godot-2d` 分支，用 Godot 4.7.2 打开根目录 `project.godot` |
+| [`godot-2d`](https://github.com/vattespraska-a11y/7891/tree/godot-2d) | **当前活跃开发线** | Godot 4.7.2 · v0.10.0「青溪河谷」PC 预览版（含第 1~4 轮混合架构重构、空间哈希 AoI、Rust 游客联机与河谷 Blender 工程） | 切到 `godot-2d` 分支，用 Godot 4.7.2 打开根目录 `project.godot` |
 | [`main`](https://github.com/vattespraska-a11y/7891/tree/main) | 历史留档（v0.7.4） | Unreal Engine 5.9 客户端工程与旧版 Rust TCP 服务端 | [UE 客户端工程](ue5_mmoarpg/ShanheMMO.uproject) · [服务端](server_rust/) |
 
 ## 当前真实进度（以 `godot-2d` 分支为准）
@@ -15,11 +15,11 @@
   - 16 区块开放世界、3 章主线与 5 条支线、42 条动态机缘（每 24 游戏分钟刷新）、31 名剧情/散人 NPC、回合制战斗、四宗心法、市集与悬赏、带 `.bak` 恢复及 `DQ-05` 存盘失败回滚的本地原子存档（v1~v3 兼容）。
   - 俯视/越肩双视角切换（`V`）、青溪本地四季预览与词条（`F6`）、随机换景（`F7`）、加载屏进度与江湖贴士（`scenes/loading.tscn`）。
   - 单机自由活动时按 `F8` 可进入独立「青溪河谷」步行观景（`1`~`4` 切换机位，`Esc`/`F8` 返回原地图）。
-  - 已完成三轮模块解耦：静态目录 `data/catalog.json` + 只读 `ItemCatalog`、14 组战斗档案外置 `data/battles.json` + 只读 `BattleData`，拆出 `InventoryRules`、`BountyRules`、`QuestRules`、`QuestConditions`、`SaveCodec` 及无状态 `InventoryViewModel`、`HudViewModel`、`BattleViewModel`，机缘与战后结算收口为单次原子更新，生产脚本跨模块 `._` 私有访问归零。
+  - 已完成四轮混合架构重构（不强套单一 MVVM，参考 Nystrom《Game Programming Patterns》、Overwatch GDC 2017、ACM CSUR AoI 兴趣管理综述与 Godot 场景组合实践，详见 `godot-2d` 分支 `docs/architecture-hybrid.md`）：静态配置外置（`catalog.json`、`battles.json`、`world_config.json`）、纯规则与无状态视图模型、二维空间哈希网格 `SpatialHashGrid`（16m AoI 索引）与 `CrowdLodScheduler`、`WorldGeometryBuilder` 拆分，生产脚本跨模块 `._` 私有访问归零。
   - 局域网游客联机（`server_rust/` `shanhe_online`）：支持本机/可信局域网内双人同屏移动、世界/小队聊天、组队与青溪村心木人服务端权威合练。
 
 - **已执行测试结果**：
-  - Linux ARM64 + Godot 4.7.2 无头验证：静态门禁 102 文件 0 错误 0 警告、10 个着色器解析通过、3D 场景 0 问题、启动入口 threaded/sequential 双模式通过、**主工程 439 项自动化回归全通过（0 失败、0 泄漏）**、青溪河谷 10 项回归通过、60 帧无头冒烟 0 ERROR、跨版本双向存档互通通过、本机双客户端 WebSocket 真联机冒烟通过。
+  - Linux ARM64 + Godot 4.7.2 无头验证：静态门禁 107 文件 0 错误 0 警告、10 个着色器解析通过、3D 场景 0 问题、启动入口 threaded/sequential 双模式通过、**主工程 456 项自动化回归全通过（0 失败、0 泄漏）**、青溪河谷 10 项回归通过、60 帧无头冒烟 0 ERROR、跨版本双向存档互通通过、本机双客户端 WebSocket 真联机冒烟通过。
   - Android 局部场景短测（Adreno 750 / Vulkan Mobile，1280×720 单独加载 `valley/river.tscn`）：浅滩固定机位 6.242 秒绘制 64 帧，平均约 **10.3 帧/秒**（性能仍需优化）。
 
 - **尚未达标与未验证项（如实说明）**：
