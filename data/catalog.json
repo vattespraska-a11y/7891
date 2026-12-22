@@ -1,0 +1,244 @@
+{
+  "schemaVersion": 1,
+  "rules": {
+    "potion_heal": 35,
+    "max_atk_elixirs": 3,
+    "max_def_elixirs": 3
+  },
+  "gear_bonuses": {
+    "steel_sword": {
+      "atk": 4,
+      "def": 0,
+      "hp": 0
+    },
+    "iron_armor": {
+      "atk": 0,
+      "def": 3,
+      "hp": 20
+    },
+    "elixir_atk": {
+      "atk": 2,
+      "def": 0,
+      "hp": 0
+    },
+    "elixir_def": {
+      "atk": 0,
+      "def": 1,
+      "hp": 10
+    }
+  },
+  "bounties": {
+    "combat": {
+      "title": "悬赏 · 切磋/清剿恶徒",
+      "goal": 2,
+      "gold": 60,
+      "cultivation": 3,
+      "reputation": 2,
+      "item": "",
+      "item_count": 0,
+      "done_text": "悬赏告成 · 赏银 +{gold} 两 · 修为 +{cultivation} · 声望 +{reputation}"
+    },
+    "explore": {
+      "title": "悬赏 · 探访机缘或宝箱",
+      "goal": 3,
+      "gold": 50,
+      "cultivation": 2,
+      "reputation": 1,
+      "item": "herb_rare",
+      "item_count": 1,
+      "done_text": "寻宝悬赏告成 · 赏银 +{gold} 两 · {item_name} ×{item_count} · 修为 +{cultivation}"
+    }
+  },
+  "items": {
+    "herb": {
+      "name": "草药",
+      "desc": "可与竹叶青合炼回复药"
+    },
+    "herb_rare": {
+      "name": "银脉药苗",
+      "desc": "珍稀灵草，1株即可炼药"
+    },
+    "bamboo_leaf": {
+      "name": "竹叶青",
+      "desc": "清露竹叶，可炼药"
+    },
+    "whetstone": {
+      "name": "磨剑石",
+      "desc": "砺剑石，每枚令攻击 +1（至多 +5）"
+    },
+    "moss": {
+      "name": "苔花",
+      "desc": "山阶药苔，每2份令防御 +1（至多 +3）"
+    },
+    "cypress_seed": {
+      "name": "崖柏籽",
+      "desc": "崖柏奇籽，微增体魄"
+    },
+    "incense": {
+      "name": "残香",
+      "desc": "古祠残香，可寄旧事"
+    },
+    "old_coin": {
+      "name": "旧钱",
+      "desc": "旧朝铜钱，江湖遗物"
+    },
+    "jade_slip": {
+      "name": "青玉片",
+      "desc": "温润青玉，每枚令气血上限 +5"
+    },
+    "page_tingyu": {
+      "name": "听雨残页",
+      "desc": "残缺剑诀，似藏剑意"
+    },
+    "manual_tingyu": {
+      "name": "听雨剑谱",
+      "desc": "武学典籍 · 攻击 +2"
+    },
+    "manual_tianlong": {
+      "name": "田陇引",
+      "desc": "武学典籍 · 攻击 +2"
+    },
+    "manual_liushui": {
+      "name": "流水诀",
+      "desc": "武学典籍 · 攻击 +2"
+    },
+    "manual_shanjing": {
+      "name": "山经剑录",
+      "desc": "武学典籍 · 攻击 +2"
+    },
+    "manual_shanmen": {
+      "name": "山门刀谱",
+      "desc": "武学典籍 · 攻击 +2"
+    },
+    "manual_wangyou": {
+      "name": "忘忧剑录",
+      "desc": "武学典籍 · 攻击 +2"
+    },
+    "manual_yunhai": {
+      "name": "云海剑影",
+      "desc": "武学典籍 · 攻击 +2"
+    },
+    "gate_token": {
+      "name": "旧门符",
+      "desc": "刻有「清溪」二字的旧符"
+    }
+  },
+  "martial_styles": {
+    "qingxi": {
+      "name": "清溪剑意",
+      "desc": "均衡圆融 · 绝技【听雨剑气】：2.0× 破甲贯穿并重创架势",
+      "ult_name": "听雨剑气",
+      "atk_bonus": 0,
+      "def_bonus": 0,
+      "hp_bonus": 0
+    },
+    "wudang": {
+      "name": "武当 · 太极剑",
+      "desc": "以柔克刚 · 振刀反伤更强 · 绝技【太极剑气】：伤敌兼回血回内",
+      "ult_name": "太极剑气",
+      "atk_bonus": 1,
+      "def_bonus": 1,
+      "hp_bonus": 10
+    },
+    "shaolin": {
+      "name": "少林 · 罗汉劲",
+      "desc": "金刚护体 · 气血防高 · 绝技【金钟护体】：震退敌手并大幅疗伤",
+      "ult_name": "金钟护体",
+      "atk_bonus": 0,
+      "def_bonus": 3,
+      "hp_bonus": 25
+    },
+    "huashan": {
+      "name": "华山 · 气宗剑",
+      "desc": "剑势凛冽 · 爆发最强 · 绝技【山河剑域】：2.3× 剑域绞杀并大幅破势",
+      "ult_name": "山河剑域",
+      "atk_bonus": 3,
+      "def_bonus": 0,
+      "hp_bonus": 5
+    }
+  },
+  "shop_goods": [
+    {
+      "key": "potion",
+      "name": "金疮药",
+      "desc": "回复药 +1（战中/探索回复 {potion_heal} 气血）",
+      "price": 20,
+      "unique": false
+    },
+    {
+      "key": "rest",
+      "name": "客栈歇脚",
+      "desc": "热茶歇息，气血立满并流转半个时辰",
+      "price": 10,
+      "unique": false
+    },
+    {
+      "key": "elixir_atk",
+      "name": "大力丸",
+      "desc": "永久锻体：攻击 +2（至多服 {max_atk_elixirs} 颗）",
+      "price": 45,
+      "unique": false
+    },
+    {
+      "key": "elixir_def",
+      "name": "护心丹",
+      "desc": "永久固本：防御 +1、气血上限 +10（至多服 {max_def_elixirs} 颗）",
+      "price": 40,
+      "unique": false
+    },
+    {
+      "key": "steel_sword",
+      "name": "精钢长剑",
+      "desc": "百炼名剑：攻击永久 +4",
+      "price": 80,
+      "unique": true
+    },
+    {
+      "key": "iron_armor",
+      "name": "玄铁软甲",
+      "desc": "贴身宝甲：防御 +3、气血上限 +20",
+      "price": 80,
+      "unique": true
+    }
+  ],
+  "loading_tips": [
+    "按 [F] 施展听风剑意，可感应方圆二十八步内的人物与隐秘机缘。",
+    "走近人物或江湖机缘时，按 [E] 或 [Enter] 即可交谈与探察。",
+    "按 [Q] 或 [Shift] 踏风轻功，危急关头可借瞬步拉开身位。",
+    "按 [J] 或 [Space] 拔剑迎敌；青溪村心石坪的木人可供群侠合练剑法。",
+    "采得的墙根草药与竹叶青，按 [R] 即可就地煎制回复药，或调息养气。",
+    "气血不足时按 [H] 可当场服药，回复 {potion_heal} 点气血。",
+    "按 [M] 展卷「山河图」，点击已探之地名可御风直达。",
+    "按 [V] 或点击右上「镜」，可在俯视与越肩双视角间自由切换。",
+    "点右上「盟」入村结伴，建队后传报队号，同伴即可同队传书合练。",
+    "按 [F6] 或点「季」可赏青溪四时变幻，按 [F7] 可随机换景。",
+    "单机自由活动时按 [F8] 可步入青溪河谷赏景，按 [Esc] 或 [F8] 返回原地图。",
+    "剑气刚柔各异，打开行囊可随时切换青溪、武当、少林、华山四宗心法。"
+  ],
+  "season_flavour": {
+    "spring": {
+      "name": "春",
+      "clear": "春风拂过青溪石桥，岸边桃枝初绽，水色微暖。",
+      "mist": "春雾漫过青溪河道，远山如黛，竹叶滴露。",
+      "rain": "杏花细雨打湿石板，檐下灯火映出几分江湖意。"
+    },
+    "summer": {
+      "name": "夏",
+      "clear": "盛夏晴光洒满青溪，林荫深浓，蝉声绕亭。",
+      "mist": "暑气蒸腾化作河面薄岚，水声在桥洞下回响。",
+      "rain": "急雨骤落青溪，乌篷船轻晃，洗净满村尘埃。"
+    },
+    "autumn": {
+      "name": "秋",
+      "clear": "秋高气爽，枫叶映红青溪石岸，剑意正清。",
+      "mist": "秋岚锁江，霜气渐生，林间隐约传来落叶声。",
+      "rain": "秋雨绵绵催叶落，青石微凉，正宜回客栈温茶。"
+    },
+    "winter": {
+      "name": "冬",
+      "clear": "寒冬晴雪照石桥，远峰覆素，青溪静流。",
+      "mist": "冻雾笼罩寒江，岸边枯苇凝霜，天地澄澈。",
+      "snow": "朔风卷雪落青溪，黛瓦覆白，一剑独行山河远。"
+    }
+  }
+}

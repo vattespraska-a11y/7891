@@ -56,6 +56,9 @@ func set_active(enabled: bool) -> void:
 func set_joystick_input(v: Vector2) -> void:
 	joystick_input = v
 
+func is_dashing() -> bool:
+	return _dash_timer > 0.0
+
 func trigger_dash() -> bool:
 	if not active or _dash_cd > 0.0:
 		return false
@@ -94,7 +97,7 @@ func _read_move_dir() -> Vector3:
 func _physics_process(delta: float) -> void:
 	if _dash_cd > 0.0:
 		_dash_cd = maxf(0.0, _dash_cd - delta)
-	if _dash_timer > 0.0:
+	if is_dashing():
 		_dash_timer = maxf(0.0, _dash_timer - delta)
 	if _attack_timer > 0.0:
 		_attack_timer = maxf(0.0, _attack_timer - delta)
@@ -106,7 +109,7 @@ func _physics_process(delta: float) -> void:
 
 	var horiz := Vector3.ZERO
 	if active:
-		if _dash_timer > 0.0:
+		if is_dashing():
 			horiz = _dash_dir * DASH_SPEED
 		else:
 			var move_dir := _read_move_dir()
@@ -133,7 +136,7 @@ func _physics_process(delta: float) -> void:
 		facing = int(roundi(atan2(horiz.x, horiz.z) / (PI * 0.25))) & 7
 
 	if rig != null:
-		rig.update_motion(delta, Vector2(velocity.x, velocity.z).length(), _dash_timer > 0.0, _attack_timer)
+		rig.update_motion(delta, Vector2(velocity.x, velocity.z).length(), is_dashing(), _attack_timer)
 
 	_sync_acc += delta
 	if _sync_acc >= 0.10 or horiz.length_squared() > 0.04:

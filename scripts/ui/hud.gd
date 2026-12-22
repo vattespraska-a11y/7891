@@ -12,6 +12,8 @@ signal cloud_save_loaded
 signal scene_switch_requested
 signal scene_target_requested(scene_id: String)
 
+const InventoryViewModel := preload("res://scripts/ui/inventory_view_model.gd")
+const HudViewModel := preload("res://scripts/ui/hud_view_model.gd")
 const Sfx := preload("res://scripts/audio/sfx_player.gd")
 const BTN := 132.0
 const MAIN_BTN := 192.0
@@ -348,7 +350,7 @@ func _build_skill_cluster() -> void:
 		{"icon": "res://assets/icons/icon_attack_r4.png", "glyph": "风", "tag": "Q/Shift 轻功", "tip": "踏风瞬步 [Q/Shift]", "right": 172.0, "bottom": 20.0},
 		{"icon": "res://assets/icons/icon_sword_skill_r4.png", "glyph": "意", "tag": "F 剑意", "tip": "听风剑意 [F]：探察附近人物与奇遇", "right": 188.0, "bottom": 158.0},
 		{"icon": "res://assets/icons/icon_guard_r4.png", "glyph": "息", "tag": "R 调息", "tip": "调息/煎药 [R]：草药炼药或回血", "right": 204.0, "bottom": 296.0},
-		{"icon": "res://assets/icons/icon_potion_r4.png", "glyph": "药", "tag": "H 服药", "tip": "当场服药 [H]：回复 35 气血", "right": 220.0, "bottom": 434.0},
+		{"icon": "res://assets/icons/icon_potion_r4.png", "glyph": "药", "tag": "H 服药", "tip": "当场服药 [H]：回复 %d 气血" % GameState.Catalog.POTION_HEAL, "right": 220.0, "bottom": 434.0},
 	]
 	for idx in skills.size():
 		var spec: Dictionary = skills[idx]
@@ -510,7 +512,7 @@ func _build_overlays() -> void:
 	style_row.size = Vector2(964.0, 56.0)
 	style_row.add_theme_constant_override("separation", 14)
 	_inventory_panel.add_child(style_row)
-	for sid: String in ["qingxi", "wudang", "shaolin", "huashan"]:
+	for sid: String in GameState.style_ids():
 		var info := GameState.style_info(sid)
 		var sb := Button.new()
 		sb.text = str(info.get("name", sid))
@@ -522,8 +524,7 @@ func _build_overlays() -> void:
 		sb.pressed.connect(func() -> void:
 			GameState.set_martial_style(sid)
 			Sfx.play(self, "ui_open", -6.0)
-			show_toast("改习【%s】· 绝技：%s" % [str(info["name"]), str(info["ult_name"])])
-			_refresh_inventory())
+			show_toast("改习【%s】· 绝技：%s" % [str(info["name"]), str(info["ult_name"])]))
 		style_row.add_child(sb)
 		_style_buttons[sid] = sb
 
@@ -533,9 +534,7 @@ func _build_overlays() -> void:
 	heal_btn.size = Vector2(210.0, 68.0)
 	heal_btn.add_theme_font_size_override("font_size", 26)
 	heal_btn.focus_mode = Control.FOCUS_NONE
-	heal_btn.pressed.connect(func() -> void:
-		skill_triggered.emit(3)
-		_refresh_inventory())
+	heal_btn.pressed.connect(skill_triggered.emit.bind(3))
 	_inventory_panel.add_child(heal_btn)
 
 	var craft_btn := Button.new()
@@ -544,9 +543,7 @@ func _build_overlays() -> void:
 	craft_btn.size = Vector2(210.0, 68.0)
 	craft_btn.add_theme_font_size_override("font_size", 26)
 	craft_btn.focus_mode = Control.FOCUS_NONE
-	craft_btn.pressed.connect(func() -> void:
-		skill_triggered.emit(2)
-		_refresh_inventory())
+	craft_btn.pressed.connect(skill_triggered.emit.bind(2))
 	_inventory_panel.add_child(craft_btn)
 
 	var shop_shortcut := Button.new()
@@ -621,7 +618,7 @@ func _build_overlays() -> void:
 			_donghai_switch_btn = b
 
 func _build_shop_panel() -> void:
-	_shop_panel = _build_centered_panel(Vector2(1060.0, 740.0), "百 草 市 集 · 悬 赏 榜")
+	_shop_panel = _build_centered_panel(Vector2(1060.0, 840.0), "百 草 市 集 · 悬 赏 榜")
 	_shop_panel.visible = false
 	_shop_gold_label = Label.new()
 	_shop_gold_label.position = Vector2(540.0, 28.0)
@@ -662,7 +659,7 @@ func _build_shop_panel() -> void:
 	list_box.add_theme_constant_override("separation", 10)
 	_shop_panel.add_child(list_box)
 	_shop_rows.clear()
-	for spec: Dictionary in GameState.SHOP_GOODS:
+	for spec: Dictionary in GameState.shop_goods():
 		var row := HBoxContainer.new()
 		row.custom_minimum_size = Vector2(0.0, 62.0)
 		row.add_theme_constant_override("separation", 16)
@@ -840,13 +837,13 @@ func bind_world(world: Node, player: Node) -> void:
 		if not _modal:
 			show_toast(line.left(48)))
 	village.status_changed.connect(func(message: String):
-		var visiting := village.socket != null
+		var visiting := _is_online_visiting()
 		set_interaction("结盟" if visiting else "交谈", visiting)
 		for i in 4:
 			menu_hbox.get_child(i).visible = not visiting
 		for i in range(1, _skill_buttons.size()):
 			_skill_buttons[i].visible = not visiting
-		quest_panel.visible = not visiting and _explore_mode and quest_label.text != ""
+		quest_panel.visible = HudViewModel.quest_panel_visible(_explore_mode, visiting, quest_label.text)
 		_refresh_location()
 		if not _modal:
 			show_toast(message))
@@ -856,11 +853,14 @@ func bind_world(world: Node, player: Node) -> void:
 		map_view.set("player_ref", player)
 		map_view.set("world_ref", world)
 
+func _is_online_visiting() -> bool:
+	return village != null and village.socket != null
+
 func set_explore_mode(enabled: bool) -> void:
 	_explore_mode = enabled
 	var show_joy := enabled and not _modal and GameState.is_mobile_ui()
 	joystick.visible = show_joy
-	quest_panel.visible = enabled and quest_label.text != ""
+	quest_panel.visible = HudViewModel.quest_panel_visible(enabled, _is_online_visiting(), quest_label.text)
 	action_button.visible = enabled
 	if attack_button != null:
 		attack_button.visible = enabled
@@ -885,27 +885,13 @@ func set_status_values(hp: int, qi: int, potions: int = -1) -> void:
 
 func refresh() -> void:
 	var qi := GameState.START_QI
-	if _explore_mode:
-		qi = GameState.START_QI
 	set_status_values(GameState.hp, qi, GameState.potions)
-	var summary: Array[String] = GameState.quest_lines()
-	var btxt := GameState.bounty_status_text()
-	if btxt != "":
-		summary.insert(0, btxt)
-	if summary.is_empty():
-		quest_label.text = "江湖游历 · 寻访故人与奇遇"
-	elif _quest_collapsed:
-		quest_label.text = "▸ " + summary[0]
-	else:
-		var lines := summary.slice(0, mini(2, summary.size()))
-		quest_label.text = "\n".join(PackedStringArray(lines))
-	quest_panel.visible = _explore_mode and quest_label.text != ""
+	quest_label.text = HudViewModel.quest_tracker_text(GameState.quest_lines(), GameState.bounty_status_text(), _quest_collapsed)
+	quest_panel.visible = HudViewModel.quest_panel_visible(_explore_mode, _is_online_visiting(), quest_label.text)
 	if _cult_label != null:
-		var need := GameState.xp_to_next(GameState.level)
-		if need > 0:
-			_cult_label.text = "%s %d层 · %d两" % [GameState.realm_name(), GameState.level, GameState.gold]
-		else:
-			_cult_label.text = "%s 圆满 · %d两" % [GameState.realm_name(), GameState.gold]
+		_cult_label.text = HudViewModel.cultivation_summary(
+			GameState.realm_name(), GameState.level, GameState.xp_to_next(GameState.level), GameState.gold
+		)
 	_refresh_location()
 	_refresh_platform_ui()
 	if _inventory_panel.visible:
@@ -944,27 +930,25 @@ func _toggle_fullscreen() -> void:
 func _refresh_location() -> void:
 	if _location_label == null:
 		return
-	if village != null and village.local_id != 0:
-		var group := "小队 #%d" % village.party_id if village.party_id else "未组队"
-		_location_label.text = "在线 %d · %s" % [village.online_count, group]
-		return
-	var place := "江湖"
-	if world_ref != null and world_ref.has_method("region_at_player"):
-		var r: Dictionary = world_ref.call("region_at_player")
-		if not r.is_empty():
-			place = str(r.get("name", place))
-	var tod_map := {"dawn": "卯时", "day": "午时", "dusk": "酉时", "night": "子时"}
-	var w_map := {"clear": "晴", "mist": "薄雾", "rain": "细雨"}
-	var tod := str(tod_map.get(GameClock.time_of_day(), "白昼"))
-	var w := str(w_map.get(GameClock.weather, "晴"))
-	if world_ref is ShanheWorld3D:
+	var online_active := village != null and village.local_id != 0
+	var online_count := village.online_count if online_active else 0
+	var party_id := village.party_id if online_active else 0
+	var season_index := -1
+	var climate_weather := ""
+	if not online_active and world_ref is ShanheWorld3D:
 		var climate := (world_ref as ShanheWorld3D).climate
-		if climate.current_weather == "snow":
-			w = "雪"
-		tod = QingxiClimate.NAMES[climate.season] + " " + tod
-	var next_text := "%s · %s %s" % [place, tod, w]
+		season_index = climate.season
+		climate_weather = climate.current_weather
+	var next_text := HudViewModel.location_text(
+		online_active, online_count, party_id,
+		_current_place_name(), GameClock.time_of_day(), GameClock.weather,
+		season_index, climate_weather
+	)
 	if _location_label.text != next_text:
 		_location_label.text = next_text
+
+func open_village() -> void:
+	_open_overlay(village_panel)
 
 func open_bag() -> void:
 	_on_menu_button(0)
@@ -986,7 +970,6 @@ func toggle_map() -> void:
 
 func open_shop() -> void:
 	Sfx.play(self, "ui_open", -7.0)
-	_refresh_shop()
 	_open_overlay(_shop_panel)
 
 func show_toast(text: String) -> void:
@@ -1048,7 +1031,6 @@ func _on_menu_button(index: int) -> void:
 	Sfx.play(self, "ui_open", -7.0)
 	match index:
 		0:
-			_refresh_inventory()
 			_open_overlay(_inventory_panel)
 		1:
 			_open_overlay(_map_panel)
@@ -1057,7 +1039,7 @@ func _on_menu_button(index: int) -> void:
 		3:
 			_open_overlay(_menu_panel)
 		4:
-			_open_overlay(village_panel)
+			open_village()
 		5:
 			cycle_season()
 		6:
@@ -1073,9 +1055,7 @@ func cycle_season() -> void:
 	climate.preview = (climate.preview + 2) % 5 - 1
 	climate.refresh()
 	(world_ref as ShanheWorld3D).camera_rig.view_canal(climate.preview >= 0)
-	var label := "随日历" if climate.preview < 0 else "预览"
-	show_toast("%s · %s · %s · 昼长 %d 时 %02d 分" % [label,climate.date,
-		QingxiClimate.NAMES[climate.season],roundi(climate.daylight)/60,roundi(climate.daylight)%60])
+	show_toast(HudViewModel.season_toast(climate.preview >= 0, climate.date, climate.season, climate.daylight, climate.current_weather))
 	_refresh_location()
 
 func _open_overlay(panel: Panel) -> void:
@@ -1148,24 +1128,23 @@ func _on_buy_good(key: String) -> void:
 	else:
 		Sfx.play(self, "ui_click", -8.0, 0.7)
 		show_toast(str(res.get("reason", "")))
-	_refresh_shop()
-	refresh()
 
 func _on_bounty_button() -> void:
-	if GameState.bounty_kind != "" and GameState.bounty_progress >= GameState.bounty_goal:
+	var view := HudViewModel.bounty_panel_state(
+		GameState.bounty_kind, GameState.bounty_progress, GameState.bounty_goal, GameState.bounty_status_text()
+	)
+	if str(view["action"]) == "claim":
 		var claim := GameState.claim_bounty_reward()
 		if claim.get("ok", false):
 			Sfx.play(self, "levelup", -4.0)
 			show_toast(str(claim.get("text", "悬赏告成")))
-	else:
+	elif str(view["action"]) == "accept":
 		var acc := GameState.accept_next_bounty()
 		if acc.get("ok", false):
 			Sfx.play(self, "ui_open", -5.0)
 			show_toast("已揭榜 · " + str(acc.get("text", "")))
 		else:
 			show_toast(str(acc.get("reason", "")))
-	_refresh_shop()
-	refresh()
 
 func _refresh_shop() -> void:
 	if _shop_panel == null:
@@ -1173,34 +1152,20 @@ func _refresh_shop() -> void:
 	if _shop_gold_label != null:
 		_shop_gold_label.text = "银两：%d 两" % GameState.gold
 	if _shop_bounty_label != null and _shop_bounty_btn != null:
-		var btxt := GameState.bounty_status_text()
-		if btxt == "":
-			_shop_bounty_label.text = "悬赏榜：当前无悬赏在身（可免费揭榜赚赏银与修为）"
-			_shop_bounty_btn.text = "揭榜接赏"
-			_shop_bounty_btn.disabled = false
-		elif GameState.bounty_progress >= GameState.bounty_goal:
-			_shop_bounty_label.text = btxt
-			_shop_bounty_btn.text = "领取赏银！"
-			_shop_bounty_btn.disabled = false
-		else:
-			_shop_bounty_label.text = btxt
-			_shop_bounty_btn.text = "进行中"
-			_shop_bounty_btn.disabled = true
+		var view := HudViewModel.bounty_panel_state(
+			GameState.bounty_kind, GameState.bounty_progress, GameState.bounty_goal, GameState.bounty_status_text()
+		)
+		_shop_bounty_label.text = str(view["label"])
+		_shop_bounty_btn.text = str(view["button_text"])
+		_shop_bounty_btn.disabled = bool(view["button_disabled"])
 	for row: Dictionary in _shop_rows:
 		var spec: Dictionary = row["spec"]
 		var info := row["info"] as Label
 		var btn := row["btn"] as Button
-		var key := str(spec["key"])
-		var price := int(spec["price"])
-		var owned := bool(spec.get("unique", false)) and GameState.has_gear(key)
-		var maxed := (key == "elixir_atk" and GameState.elixirs_atk >= 3) or (key == "elixir_def" and GameState.elixirs_def >= 3)
+		var button := InventoryViewModel.shop_button(GameState, spec)
 		info.text = "%s　—　%s" % [str(spec["name"]), str(spec["desc"])]
-		if owned or maxed:
-			btn.text = "已满/已购"
-			btn.disabled = true
-		else:
-			btn.text = "%d 两购买" % price
-			btn.disabled = GameState.gold < price
+		btn.text = button.text
+		btn.disabled = button.disabled
 
 func _on_reward_granted(text: String) -> void:
 	# Never toast here: the reward only counts once the save lands (DQ-05).
@@ -1372,39 +1337,7 @@ func _on_cloud_delete_completed(slot: int, res: Dictionary) -> void:
 
 func _refresh_inventory() -> void:
 	var label := _inventory_panel.get_meta("content") as Label
-	var need := GameState.xp_to_next(GameState.level)
-	var xp_str := "%d / %d" % [GameState.cultivation, need] if need > 0 else "已圆满"
-	var st := GameState.style_info()
-	var gear_names: Array[String] = []
-	if GameState.has_gear("steel_sword"):
-		gear_names.append("精钢长剑")
-	if GameState.has_gear("iron_armor"):
-		gear_names.append("玄铁软甲")
-	var gear_str := "、".join(PackedStringArray(gear_names)) if not gear_names.is_empty() else "素衣铁剑"
-	var lines: Array[String] = [
-		"境界　%s · 第 %d 层（修为 %s）　银两 %d 两　声望 %d" % [GameState.realm_name(), GameState.level, xp_str, GameState.gold, GameState.reputation],
-		"气血　%d / %d　　攻击　%d　　防御　%d　　药 × %d　　装备：%s" % [
-			GameState.hp, GameState.effective_max_hp(),
-			GameState.effective_attack(), GameState.effective_defense(), GameState.potions, gear_str
-		],
-		"当前心法：%s（%s）" % [str(st["name"]), str(st["desc"])],
-		"————————————————————————",
-	]
-	var btxt := GameState.bounty_status_text()
-	if btxt != "":
-		lines.append("【" + btxt + "】")
-	if GameState.inventory.is_empty():
-		lines.append("行囊尚空。按 [F] 施展听风剑意，探察附近的人物与机缘。")
-	else:
-		var keys: Array = GameState.inventory.keys()
-		keys.sort()
-		for k_var: Variant in keys:
-			var k := str(k_var)
-			var cnt := int(GameState.inventory[k])
-			if cnt <= 0:
-				continue
-			lines.append("· %s ×%d　—　%s" % [GameState.item_display_name(k), cnt, GameState.item_description(k)])
-	label.text = "\n".join(PackedStringArray(lines))
+	label.text = InventoryViewModel.bag_text(GameState)
 	for sid: String in _style_buttons:
 		var b := _style_buttons[sid] as Button
 		var active := sid == GameState.martial_style

@@ -9,7 +9,7 @@ const PLAYER_DEFENSE := 4
 const PLAYER_MAX_QI := 30
 const PLAYER_START_QI := 20
 const PLAYER_START_POTIONS := 2
-const POTION_HEAL := 35
+const POTION_HEAL := preload("res://scripts/inventory/item_catalog.gd").POTION_HEAL
 
 const ATTACK_MULT := 1.0
 const SKILL_MULT := 1.8

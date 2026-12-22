@@ -165,7 +165,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	if hud.village.socket != null and event.is_action_pressed("interact"):
-		hud._open_overlay(hud.village_panel)
+		hud.open_village()
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("interact"):
@@ -232,7 +232,7 @@ func _set_focus(target: Node3D) -> void:
 
 func _on_action_pressed() -> void:
 	if hud.village.socket != null:
-		hud._open_overlay(hud.village_panel)
+		hud.open_village()
 		return
 	if _dialogue_active or _in_battle or _focus_target == null or not is_instance_valid(_focus_target) or _focus_target.is_queued_for_deletion():
 		return
@@ -266,7 +266,7 @@ func _interact_npc(npc: Npc3D) -> void:
 	var ctx := {
 		"talk_count": GameState.talk_count(npc.npc_id),
 		"talk_total": GameState.total_talks(),
-		"inventory": GameState.inventory,
+		"inventory": GameState.inventory_snapshot(),
 		"reputation": GameState.reputation,
 		"time_of_day": GameClock.time_of_day(),
 		"weather": GameClock.weather,
@@ -331,8 +331,7 @@ func _interact_encounter(enc: EncounterNode3D) -> void:
 		parts.append("声望 %+d" % rep_gain)
 	var hp_delta := int(p.get("hp_delta", 0))
 	if hp_delta != 0:
-		GameState.hp = clampi(GameState.hp + hp_delta, 1, GameState.effective_max_hp())
-		GameState.changed.emit()
+		GameState.apply_encounter_hp(hp_delta)
 		parts.append("气血 %+d" % hp_delta)
 
 	var suffix := "（%s）" % " · ".join(PackedStringArray(parts)) if not parts.is_empty() else ""
@@ -424,9 +423,9 @@ func _start_battle(battle_id: String) -> void:
 func _on_battle_closed(battle_id: String, victory: bool) -> void:
 	_in_battle = false
 	if victory:
-		if _battle_panel != null and _battle_panel.logic != null:
-			GameState.hp = clampi(int(_battle_panel.logic.get("hp")), 1, GameState.effective_max_hp())
-			GameState.potions = maxi(0, int(_battle_panel.logic.get("potions")))
+		var remaining := _battle_panel.remaining_resources() if _battle_panel != null else {}
+		if not remaining.is_empty():
+			GameState.apply_battle_resources(remaining.hp, remaining.potions)
 		if battle_id.begins_with("wild_"):
 			var cult := int(_pending_wild_payload.get("cultivation", 2))
 			if cult > 0:

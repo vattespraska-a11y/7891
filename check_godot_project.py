@@ -62,6 +62,98 @@ def read_png_size(path: Path) -> tuple[int, int] | None:
     return w, h
 
 
+def check_catalog(doc: object) -> list[str]:
+    """Reject configuration that disagrees with the supported game actions."""
+    if not isinstance(doc, dict) or doc.get("schemaVersion") != 1:
+        return ["data/catalog.json: expected schemaVersion 1"]
+    errors = []
+    rules = doc.get("rules")
+    for key in ("potion_heal", "max_atk_elixirs", "max_def_elixirs"):
+        if not isinstance(rules, dict) or type(rules.get(key)) is not int or rules[key] <= 0:
+            errors.append(f"invalid positive integer {key}")
+
+    for table, required in (
+        ("items", {"herb", "herb_rare", "bamboo_leaf"}),
+        ("martial_styles", {"qingxi", "wudang", "shaolin", "huashan"}),
+    ):
+        rows = doc.get(table)
+        if not isinstance(rows, dict) or not required.issubset(rows):
+            errors.append(f"incomplete {table}")
+            continue
+        for key, row in rows.items():
+            fields = ["name", "desc"]
+            if table == "martial_styles":
+                fields.append("ult_name")
+            if not isinstance(row, dict) or not all(isinstance(row.get(k), str) and row[k] for k in fields):
+                errors.append(f"invalid {table}.{key}")
+            elif table == "martial_styles" and not all(type(row.get(k)) is int for k in ("hp_bonus", "atk_bonus", "def_bonus")):
+                errors.append(f"invalid bonuses for {key}")
+
+    goods = doc.get("shop_goods")
+    supported = {"potion", "rest", "elixir_atk", "elixir_def", "steel_sword", "iron_armor"}
+    if not isinstance(goods, list):
+        errors.append("missing shop_goods")
+    else:
+        keys = set()
+        for row in goods:
+            if not isinstance(row, dict) or not all(isinstance(row.get(k), str) and row[k] for k in ("key", "name", "desc")):
+                errors.append("invalid shop row")
+                continue
+            key = row["key"]
+            if key in keys or type(row.get("price")) is not int or row["price"] < 0 or type(row.get("unique")) is not bool:
+                errors.append(f"invalid or duplicate shop good {key}")
+            keys.add(key)
+        if keys != supported:
+            errors.append("shop_goods and purchase actions disagree")
+
+    gear_bonuses = doc.get("gear_bonuses")
+    required_gear = {"steel_sword", "iron_armor", "elixir_atk", "elixir_def"}
+    if not isinstance(gear_bonuses, dict) or not required_gear.issubset(gear_bonuses):
+        errors.append("incomplete gear_bonuses")
+    else:
+        for key in required_gear:
+            row = gear_bonuses.get(key)
+            if not isinstance(row, dict) or not all(type(row.get(k)) is int and row[k] >= 0 for k in ("atk", "def", "hp")):
+                errors.append(f"invalid gear_bonuses.{key}")
+
+    bounties = doc.get("bounties")
+    items = doc.get("items") if isinstance(doc.get("items"), dict) else {}
+    required_bounties = {"combat", "explore"}
+    if not isinstance(bounties, dict) or not required_bounties.issubset(bounties):
+        errors.append("incomplete bounties")
+    else:
+        for key in required_bounties:
+            row = bounties.get(key)
+            if not isinstance(row, dict):
+                errors.append(f"invalid bounties.{key}")
+                continue
+            if not all(isinstance(row.get(k), str) and row[k] for k in ("title", "done_text")):
+                errors.append(f"invalid text in bounties.{key}")
+            if type(row.get("goal")) is not int or row["goal"] <= 0:
+                errors.append(f"invalid goal in bounties.{key}")
+            if not all(type(row.get(k)) is int and row[k] >= 0 for k in ("gold", "cultivation", "reputation", "item_count")):
+                errors.append(f"invalid rewards in bounties.{key}")
+            item_id = row.get("item", "")
+            if not isinstance(item_id, str) or (item_id and item_id not in items):
+                errors.append(f"unknown item in bounties.{key}")
+
+    tips = doc.get("loading_tips")
+    if not isinstance(tips, list) or len(tips) == 0 or not all(isinstance(t, str) and t.strip() for t in tips):
+        errors.append("invalid loading_tips")
+
+    flavour = doc.get("season_flavour")
+    required_seasons = {"spring": "rain", "summer": "rain", "autumn": "rain", "winter": "snow"}
+    if not isinstance(flavour, dict) or not set(required_seasons).issubset(flavour):
+        errors.append("incomplete season_flavour")
+    else:
+        for skey, wet_key in required_seasons.items():
+            row = flavour.get(skey)
+            if not isinstance(row, dict) or not all(isinstance(row.get(k), str) and row[k] for k in ("name", "clear", "mist", wet_key)):
+                errors.append(f"invalid season_flavour.{skey}")
+
+    return [f"data/catalog.json: {msg}" for msg in errors]
+
+
 def check_project(root: Path) -> tuple[int, int, int]:
     errors: list[str] = []
     warnings: list[str] = []
@@ -142,7 +234,7 @@ def check_project(root: Path) -> tuple[int, int, int]:
                 if not (root / res_rel).exists():
                     errors.append(f"{rel}: broken res://{res_rel}")
 
-    # 4. data/*.json 完整性与交叉引用校验（全部 8 份配置）
+    # 4. data/*.json 完整性与交叉引用校验（含静态物品、心法和商品）
     data_dir = root / "data"
     dialogue_files = [
         "dialogue-v1.json",
@@ -152,6 +244,7 @@ def check_project(root: Path) -> tuple[int, int, int]:
     required_json = dialogue_files + [
         "encounters.json",
         "growth.json",
+        "catalog.json",
         "hidden-dialogues.json",
         "npcs.json",
         "regions.json",
@@ -166,6 +259,9 @@ def check_project(root: Path) -> tuple[int, int, int]:
             loaded_json[jf] = json.loads(jp.read_text(encoding="utf-8"))
         except Exception as exc:
             errors.append(f"data/{jf}: invalid JSON: {exc}")
+
+    if "catalog.json" in loaded_json:
+        errors.extend(check_catalog(loaded_json["catalog.json"]))
 
     # 三章对话文件节点可达与跳转目标完整性
     for df in dialogue_files:

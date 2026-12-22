@@ -106,7 +106,7 @@ func _send_move() -> void:
 	var player := world.player
 	var pos := player.global_position
 	_send({"op": "Move", "x": pos.x, "y": pos.y, "z": pos.z,
-		"yaw": rad_to_deg(player.rig.rotation.y), "flags": int(player._dash_timer > 0.0)})
+		"yaw": rad_to_deg(player.rig.rotation.y), "flags": int(player.is_dashing())})
 
 func attack() -> void:
 	if local_id == 0 or not world.player.active:

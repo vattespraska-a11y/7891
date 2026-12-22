@@ -80,12 +80,16 @@ static func _sample_cut(p: float, channel: int) -> Vector3:
 		c[0]-b[0],a[0]-b[0],d[0]-b[0])
 
 
+# Set colours before _ready selects a detail level. Build the rig only once.
+func _init(initial_palette: Dictionary = {}) -> void:
+	_palette.merge(initial_palette, true)
+
 func _ready() -> void:
 	if adaptive:
 		simplified = true
 		add_to_group("adaptive_characters")
 	if body_slot == null:
-		build(_palette)
+		build()
 
 func update_detail(distance: float, eligible := true) -> void:
 	if not adaptive:

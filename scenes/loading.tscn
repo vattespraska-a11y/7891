@@ -31,11 +31,11 @@ stretch_mode = 5
 [node name="Band" type="VBoxContainer" parent="."]
 layout_mode = 1
 anchor_left = 0.095
-anchor_top = 0.92
+anchor_top = 0.89
 anchor_right = 0.905
-anchor_bottom = 0.92
+anchor_bottom = 0.89
 grow_vertical = 2
-theme_override_constants/separation = 13
+theme_override_constants/separation = 11
 
 [node name="Status" type="Label" parent="Band"]
 layout_mode = 2
@@ -50,6 +50,16 @@ horizontal_alignment = 1
 custom_minimum_size = Vector2(0, 7)
 layout_mode = 2
 show_percentage = false
+
+[node name="Tip" type="Label" parent="Band"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92,0.87,0.76,0.92)
+theme_override_colors/font_outline_color = Color(0.02,0.08,0.08,0.92)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 20
+text = ""
+horizontal_alignment = 1
+autowrap_mode = 3
 
 [node name="Retry" type="Button" parent="Band"]
 visible = false

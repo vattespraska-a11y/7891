@@ -16,13 +16,13 @@ const ACTION_HINTS := {
 	"attack": "[1] +5内",
 	"skill": "[2] -10内 · 1.8×",
 	"guard": "[3] 减伤50% · +8内",
-	"potion": "[4] +35血",
+	"potion": "[4] +%d血" % BattleDataScript.POTION_HEAL,
 }
 const ACTION_HINTS_MOBILE := {
 	"attack": "+5内 · 破势",
 	"skill": "-10内 · 1.8×",
 	"guard": "减伤/振刀 +8内",
-	"potion": "+35气血",
+	"potion": "+%d气血" % BattleDataScript.POTION_HEAL,
 }
 const ACTION_ICONS := {
 	"attack": "res://assets/icons/icon_attack_r4.png",
@@ -650,6 +650,11 @@ func _retreat() -> void:
 	Sfx.play(self, "ui_click", -6.0)
 	logic.call("restore_snapshot")
 	_close(false)
+
+func remaining_resources() -> Dictionary:
+	if logic == null:
+		return {}
+	return {"hp": int(logic.get("hp")), "potions": int(logic.get("potions"))}
 
 func close_and_release(victory: bool) -> void:
 	Sfx.set_bgm_combat(false)

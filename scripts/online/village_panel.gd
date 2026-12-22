@@ -14,6 +14,12 @@ var status := Label.new()
 var party_row := HBoxContainer.new()
 var chat_row := HBoxContainer.new()
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for node: Node in [address, nickname, number, entry, channel, history, roster, status, party_row, chat_row]:
+			if is_instance_valid(node) and node.get_parent() == null:
+				node.free()
+
 func _row(row: HBoxContainer) -> void:
 	row.add_theme_constant_override("separation", 12)
 	row.custom_minimum_size.y = 66

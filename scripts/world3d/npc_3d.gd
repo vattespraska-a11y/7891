@@ -86,7 +86,7 @@ func setup(spec: Dictionary) -> void:
 	add_child(col)
 
 	# 组装 5 槽模块化 3D 卡通模型
-	var pal: Dictionary = CharacterRig3D.DEFAULT_PALETTE.duplicate(true)
+	var pal := {}
 	var preset_key := str(spec.get("palette_key", npc_id))
 	if IDENTITY_PALETTES.has(preset_key):
 		for k in IDENTITY_PALETTES[preset_key]:
@@ -100,12 +100,11 @@ func setup(spec: Dictionary) -> void:
 		pal["robe"] = tc.darkened(0.22)
 		pal["ribbon"] = tc
 
-	rig = CharacterRig3D.new()
-	rig.name = "CharacterRig3D"
 	var faces := {"zhoubo":1,"wensu":1,"mingcheng":2,"linzhaowan":0,"liheng":3,"chutie":3,"gesancheng":3,"yaohang_dashou":3}
 	pal["face"] = faces.get(preset_key, npc_id.hash()%4)
+	rig = CharacterRig3D.new(pal)
+	rig.name = "CharacterRig3D"
 	rig.adaptive = true
-	rig._palette = pal
 	add_child(rig)
 	rig.set_visibility_distance(54.0) # 手机端距离剔除：54m 外不提交渲染 DrawCall
 	if spec.has("yaw_deg"):

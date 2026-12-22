@@ -1,6 +1,6 @@
 # 游戏
 
-《山河剑行》是国风武侠角色扮演游戏。这里是 **Godot 4.7.2 的 v0.10.0 青溪河谷 PC 预览版**。可在村庄探索、交谈、触发机缘、战斗，也能在独立河谷里步行看景。
+《山河剑行》是一款国风武侠角色扮演游戏。本分支（`godot-2d`）为 **Godot 4.7.2 · v0.10.0「青溪河谷」PC 预览版**，并在 v0.10.0 基础上完成了两轮架构解耦（行囊/商店与任务/悬赏/存档编解码/HUD 表现层）。可在青溪村探索、交谈、触发机缘、回合战斗，也可按 `F8` 进入独立河谷场景步行看景。
 
 ![青溪河谷浅滩，运行导出包后截取的游戏画面](docs/valley/valley1.png)
 
@@ -8,74 +8,90 @@
 
 ## 从源码运行
 
-用 Godot 4.7.2 打开根目录的 `project.godot`，等待资源导入后按 F5。也可以在项目根目录执行以下命令。
+用 **Godot 4.7.2** 打开根目录 `project.godot`，等待资源导入后按 `F5`。也可以在项目根目录执行：
 
 ```sh
 godot --headless --import
 godot --path .
 ```
 
-首次运行需要生成本机导入缓存。单机无需启动 Rust 服务。若设备不支持 Forward+，可用 `godot --path . --rendering-method gl_compatibility` 启动。
+首次运行会生成本机 `.godot/` 导入缓存。单机游玩无需启动 Rust 服务。若设备不支持 Forward+，可用 `godot --path . --rendering-method gl_compatibility` 启动。
 
 | 场景 | 操作 |
 | --- | --- |
-| 单机自由活动 | WASD 移动，E 或 Enter 交谈，J 或空格攻击，Q 或 Shift 轻功，F 剑意 |
-| 村庄视角与环境 | V 切换俯视和越肩，F6 切换季节，F7 更换本地布景种子 |
-| 进入河谷 | 在单机自由活动时按 F8。对话、战斗、打开菜单或联机期间入口关闭 |
-| 河谷步行 | WASD 行走，Shift 加速，按住鼠标右键转头 |
-| 河谷取景 | 数字 1 至 4 依次查看河岸、浅滩、远山和林下。按 0 或移动键回到步行机位 |
-| 返回村庄 | 按 Esc 或 F8 返回，恢复原地图位置和时钟状态 |
+| 单机自由活动 | `WASD` / 方向键移动，`E` / `Enter` 交谈与探察，`J` / `Space` 攻击，`Q` / `Shift` 轻功，`F` 听风剑意，`R` 调息/煎药，`H` 服药 |
+| 界面与全屏 | `M` 山河图（点击地名快速传送），`B` / `I` 行囊，`F11` 桌面全屏 |
+| 村庄视角与环境 | `V` 或右上「镜」切换俯视与越肩，`F6` 或「季」切换四季预览（带四季词条），`F7` 随机换景 |
+| 进入河谷 | 单机自由活动时按 `F8`（对话、战斗、打开菜单或联机期间禁用） |
+| 河谷步行与取景 | `WASD` 行走，`Shift` 加速，按住鼠标右键转头；`1`~`4` 切河岸/浅滩/远山/林下机位，`0` 或移动恢复步行 |
+| 返回村庄 | 按 `Esc` 或 `F8` 返回，恢复原地图位置与时钟状态 |
 
-## 版本范围
+## 当前真实进度与局限
 
-河谷是单独的步行区域，地形由 Blender 程序建模，采用分块植被、草叶风动和水面反射。河谷尚无任务、联机、游泳或四季同步。原地图仍保留 HD-2D 风格。主角使用 27 骨蒙皮和程序驱动的剑招，目前没有完整动捕和面部表情系统。
+### 已实现内容
+- **单机主世界与剧情**：16 区块 240m×240m 地图、3 章主线 + 5 条支线、42 条动态机缘（6 处采集 / 13 个宝箱 / 2 道光柱 / 6 场野外战 / 15 处碑刻奇遇，每 24 游戏分钟刷新）、31 名剧情与散人 NPC、回合制战斗、四宗门派心法、市集/悬赏、带 `.bak` 恢复和 `DQ-05` 存盘失败回滚的本地原子存档（v1~v3 兼容）。
+- **青溪河谷独立预览场景**：独立物理世界，地形由 Blender 建模，采用 Poly Haven CC0 1K 贴图、分块植被、草叶风动与独立反射相机水面。
+- **架构重构（已完成第 1、2 轮）**：
+  - 静态物品、心法、商品、装备/丹药加成、悬赏配置、加载贴士与四季词条统一收敛至 `data/catalog.json` + 只读 `ItemCatalog`，并接入加载界面的「江湖贴士」与四季预览词条；
+  - 拆分纯逻辑模块 `InventoryRules`、`BountyRules`、`QuestRules`、`QuestConditions`、`SaveCodec` 及无状态视图模型 `InventoryViewModel`、`HudViewModel`；
+  - 生产脚本跨模块私有成员（`._`）访问已清零；修复了煎药/领赏/任务派发重复触发 `changed`、商店关闭按钮遮挡、联机刷新重现单人任务栏、独立释放 HUD 时 `VillagePanel` 孤立节点泄漏等缺陷。
+- **局域网游客联机（`server_rust/`）**：基于 Rust `tungstenite`/`serde` 与 Godot `WebSocketPeer`，支持青溪村双人互见、20 Hz 位置同步、世界/小队聊天、建队/入队/离队与村心木人服务端权威合练。联机期间暂停单人交互且不改写单机存档。
 
-本分支保留 v0.9.9 的 Rust 游客联机功能，支持青溪村双人互见、聊天、组队与木人合练。仅供本机或可信局域网验证，未实现公网账户鉴权和 WSS。单机存档与联机进度分开。要在本机联测，可在安装 Rust 工具链后执行以下命令。
+### 未达标与未验证项（如实说明）
+- **人物与动作**：主角使用 27 骨蒙皮与代码驱动姿势插值，**尚无 `AnimationPlayer`/`AnimationTree` 动捕动画、面部表情系统与布料物理**，距离《永劫无间》级写实人物与动作存在代际差距。
+- **河谷写实度与玩法**：河谷地形为原创合成，**未采用真实地点测绘/DEM 数据**，未达到实景摄影级真实感；河谷内目前仅供步行看景，尚无任务、NPC、敌人、四季联动、游泳或联机同步。
+- **PC 独显、音频与整包未验证**：PC 截图由无独显 Linux 服务器的 Xvfb + `GL Compatibility` + Mesa 软件渲染生成；**尚未在实体独立显卡上验证 Forward+、1080p 60 帧、显存峰值、真实音频播放与完整桌面安装包**。
+- **Android 仅完成局部河谷短测**：使用 Godot 4.7.2 + Adreno 750 + Vulkan Mobile 在隐藏虚拟屏单独加载 `valley/river.tscn`（1280×720、浅滩固定机位限帧 30），连续 6.242 秒绘制 64 帧，平均约 **10.3 帧/秒**，流畅度仍需优化；**完整 APK、手机触控与音频均未验证**。
+- **联机仅限局域网游客会话**：未实现账号鉴权、公网 TLS（`wss://`）、服务端持久存档、MMO 经济/任务同步及高并发压测，请勿将游客服务直接暴露到公网。
+
+[手机河岸](docs/valley/mobile0.png) · [手机浅滩](docs/valley/mobile1.png) · [手机远山](docs/valley/mobile2.png) · [手机林下](docs/valley/mobile3.png)
+
+## 局域网游客服启动
+
+在已安装 Rust 工具链的机器上执行：
 
 ```sh
 cd server_rust
 cargo run --locked --release --features online --bin shanhe_online
 ```
 
-在两个客户端点右上角「盟」，使用不同昵称连接默认地址 `ws://localhost:7892`。请勿将游客服务暴露到公网。
+默认监听 `localhost:7892`。两个客户端点击右上角「盟」，填入不同侠名连接 `ws://localhost:7892` 即可测试同屏、组队与合练木人。局域网联测时设置 `SHANHE_WS_BIND=0.0.0.0:7892`。
 
-## 导出和复测
+## 自动化检查与复测结果
 
-安装对应版本的 Godot 导出模板后，在项目根目录运行以下命令。生成的 PCK 需配合 Godot 4.7.2 使用。
+以下命令已在 Linux ARM64 + Godot 4.7.2 无头环境下实际执行通过（仅代表静态、无头逻辑、协议与结构检查，**不能替代实体 GPU/音频/真机验证**）：
 
-```sh
-godot --headless --export-pack Linux "$PWD/shanhe_valley_v0.10.0.pck"
-godot --main-pack shanhe_valley_v0.10.0.pck
-```
-
-下列命令复测工程与联机。最后一项需要 Rust 工具链和上一步的 PCK。
-
-```sh
+```bash
+# 1. 静态门禁（101 文件，0 错误 0 警告，含 catalog.json 全段校验）
 python3 check_godot_project.py .
-godot --headless --import
-godot --headless --script res://tests/compile_shaders.gd
-godot --headless --script res://tests/check_3d_scene.gd
-godot --headless --script res://tests/run_tests_hd2d.gd
-godot --headless --fixed-fps 60 --quit-after 60 res://scenes/main.tscn
-godot --headless --fixed-fps 60 --script res://tests/test_river.gd
-python3 tests/check_online.py --godot godot --pck "$PWD/shanhe_valley_v0.10.0.pck"
+
+# 2. 无头资源导入（0 错误）
+godot --headless --path . --import --quit
+
+# 3. 全部 10 个着色器解析检查
+godot --headless --path . --script res://tests/compile_shaders.gd
+
+# 4. 3D 场景与加载入口检查（SHANHE_READY 10/10，problems=0）
+godot --headless --path . --script res://tests/check_3d_scene.gd
+godot --headless --path . --script res://tests/check_entry.gd
+godot --headless --path . --script res://tests/check_entry.gd -- sequential
+
+# 5. 主工程自动化回归（405 项全通过，0 失败，退出 0 RID/ObjectDB 泄漏）
+godot --headless --path . --script res://tests/run_tests_hd2d.gd
+
+# 6. 青溪河谷无头回归（10 项全通过）与 60 帧无头冒烟（0 ERROR）
+godot --headless --path . --fixed-fps 60 --script res://tests/test_river.gd
+godot --headless --path . --fixed-fps 60 --quit-after 60
+
+# 7. 本机双客户端 WebSocket 真联机冒烟（需 shanhe_online 可执行文件）
+python3 tests/run_live_village.py /path/to/shanhe_online godot
 ```
 
-## 实测结果和局限
-
-- **Linux 逻辑测试**通过 300 项基础回归和 10 项河谷检查。v0.10.0 原版已通过源码、PCK 双客户端联测。本分支修正了干净检出后首次导入的字体加载顺序，并在无缓存副本上复测了基础回归与河谷检查。
-- **PC 画面**见页首。截图来自导出包的 GL Compatibility 窗口，使用 Mesa llvmpipe 软件渲染。尚未在独立显卡上验证 Forward+、1080p 60 帧或显存占用。
-- **Android 场景实测**使用 Godot 4.7.2、Adreno 750 和 Vulkan Mobile，在隐藏虚拟屏单独加载 `valley/river.tscn`。1280×720 下，浅滩固定机位限帧 30，连续 6.242 秒绘制 64 帧，平均约 **10.3 帧/秒**。这是一次短测，流畅度仍需优化。未验证 Android 整包、触控或音频。
-
-[手机河岸](docs/valley/mobile0.png) · [手机浅滩](docs/valley/mobile1.png) · [手机远山](docs/valley/mobile2.png) · [手机林下](docs/valley/mobile3.png)
-
-河谷地形为原创合成，未使用现场测绘数据，目前没有达到实景摄影的效果。
-
-## 源文件与资源
+## 源文件与素材署名
 
 - [河谷建模工程与复建步骤](tools/Blender_Qingxi/README.md)
-- [河谷素材署名](valley/CREDITS.md)与[来源清单](docs/valley_sources.json)
+- [河谷素材署名（Poly Haven CC0）](valley/CREDITS.md) 与 [来源清单](docs/valley_sources.json)
 - [音乐与音效署名](CREDITS-AUDIO.md)
-- [UE 项目所在的 main 分支](https://github.com/vattespraska-a11y/7891/tree/main)
+- [历史 UE 5.9 工程所在的 main 分支](https://github.com/vattespraska-a11y/7891/tree/main)
 
-本分支从当前 Godot 源码新建，未导入历史 Git 对象、旧引擎快照、成品包或本机缓存。
+本仓库不含任何商业游戏拆包素材、真实服务器 IP、口令或私钥。

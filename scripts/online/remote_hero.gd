@@ -7,11 +7,10 @@ var destination := Vector3.ZERO
 var _yaw := 0.0
 var _flags := 0
 var _attack := 0.0
-var _rig := CharacterRig3D.new()
+var _rig := CharacterRig3D.new({"robe": Hd2dMaterials.PAL_INDIGO})
 var _label := Label3D.new()
 
 func _ready() -> void:
-	_rig._palette["robe"] = Hd2dMaterials.PAL_INDIGO
 	_rig.adaptive = true
 	add_child(_rig)
 	_rig.set_visibility_distance(65.0)

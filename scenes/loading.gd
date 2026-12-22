@@ -1,6 +1,7 @@
 extends Control
 ## 逐项预热会在世界创建时同步访问的资源，保留引用直到场景切换。
 const MAIN := "res://scenes/main.tscn"
+const Catalog := preload("res://scripts/inventory/item_catalog.gd")
 const TASKS := {
 	"res://assets/models_3d/mdl_hero_body_hd_v1.glb": "整装束发",
 	"res://assets/models_3d/shenyan.glb": "描摹眉目",
@@ -18,8 +19,11 @@ var _threaded := OS.has_feature("threads") and not OS.has_feature("web")
 var _worker: Thread
 var _shown := false
 var _finished := false
+var _tips: Array[String] = []
+var _tip_idx := 0
 @onready var status: Label = $Band/Status
 @onready var bar: ProgressBar = $Band/Bar
+@onready var tip_label: Label = $Band/Tip
 
 func _ready() -> void:
 	for key in ["background", "fill"]:
@@ -27,14 +31,25 @@ func _ready() -> void:
 		style.bg_color = Color("#385457") if key == "background" else Color("#f6cf88")
 		style.set_corner_radius_all(4)
 		bar.add_theme_stylebox_override(key, style)
+	_tips = Catalog.loading_tips()
+	if not _tips.is_empty():
+		_tip_idx = randi() % _tips.size()
+		_show_tip()
 	$Band/Retry.pressed.connect(_retry)
 	print("SHANHE_LOADING ", "threaded" if _threaded else "sequential")
+
+func _show_tip() -> void:
+	if tip_label != null and not _tips.is_empty():
+		tip_label.text = "江湖贴士 · " + _tips[_tip_idx]
 
 func _retry() -> void:
 	$Band/Retry.hide()
 	_worker = null
 	_finished = false
 	_resources.clear()
+	if not _tips.is_empty():
+		_tip_idx = (_tip_idx + 1) % _tips.size()
+		_show_tip()
 	set_process(true)
 
 func _failed(path: String, reason: String) -> void:

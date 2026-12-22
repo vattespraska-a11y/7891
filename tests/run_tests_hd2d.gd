@@ -43,6 +43,12 @@ func _run_all() -> void:
 		"test_save_manager_atomic_roundtrip",
 		"test_save_migration_receipt_and_fuzz_100",
 		"test_dialogue_db_loaded_and_valid",
+		"test_inventory_transactions",
+		"test_inventory_notifications",
+		"test_inventory_presentation",
+		"test_bounty_atomic_notifications_and_rules",
+		"test_quest_rules_conditions_and_dq05_rollback",
+		"test_hud_viewmodel_online_visibility_and_copy",
 		"test_battle_logic_combat_and_posture_execute",
 		"test_bounty_alternation_and_level_bands",
 		"test_hd2d_3d_glbs_and_pixel_textures_load",
@@ -113,9 +119,14 @@ func test_player_3d_jolt_movement_and_collision() -> bool:
 	Input.action_release("move_right")
 	_check(player.global_position.x < wall_x, "player_3d_stopped_by_wall")
 
+	_check(not player.is_dashing(), "dash_idle_before_activation")
 	_check(player.trigger_dash(), "player_3d_dash_triggers")
 	_check(not player.trigger_dash(), "player_3d_dash_cooldown_blocks_spam")
 
+	_check(player.is_dashing(), "dash_query_active")
+	for i in ceili(Player3D.DASH_DURATION * Engine.physics_ticks_per_second) + 2:
+		await physics_frame
+	_check(not player.is_dashing(), "dash_query_expires")
 	player.teleport_meters(Vector2(-18.5, 27.5))
 	var gs := root.get_node_or_null("GameState")
 	var gp: Vector3 = gs.get("player_position") as Vector3
@@ -379,6 +390,157 @@ func test_dialogue_db_loaded_and_valid() -> bool:
 	_check(errs.is_empty(), "dialogue_db_graph_valid_zero_errors")
 	var picked: Dictionary = ddb.call("pick_dialogue", "village.zhoubo") as Dictionary
 	_check(not picked.is_empty(), "dialogue_db_picks_village_zhoubo")
+	return true
+
+func test_inventory_presentation() -> bool:
+	var gs := root.get_node("GameState")
+	var sm := root.get_node("SaveManager")
+	var path := "user://test_bag_hud.json"
+	sm.delete_save(path)
+	gs.reset_new_game()
+	gs.gain_item("herb", 2)
+	var stock: Dictionary = gs.inventory_snapshot()
+	stock.clear()
+	_check(gs.item_count("herb") == 2, "inventory_snapshot_isolated")
+	_check(gs.shop_goods().is_read_only() and gs.shop_goods()[0].is_read_only() and gs.style_info().is_read_only(), "catalog_read_only")
+	_check(gs.item_display_name("unknown") == "unknown" and gs.item_description("unknown") == "江湖所获之物", "catalog_item_fallback")
+	_check(gs.style_info("unknown") == gs.style_info("qingxi"), "catalog_style_fallback")
+	gs.apply_encounter_hp(-1000)
+	_check(gs.hp == 1, "encounter_damage_floor")
+	gs.apply_battle_resources(1000, -1)
+	_check(gs.hp == gs.effective_max_hp() and gs.potions == 0, "battle_resource_clamp")
+	gs.apply_encounter_hp(-55)
+	var main := (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	main.set("_save_path", path)
+	root.add_child(main)
+	await process_frame
+	var hud := main.get_node("HUD")
+	hud.open_bag()
+	var buttons := {}
+	for btn: Button in hud.overlay_root.find_children("*", "Button", true, false):
+		if btn.is_visible_in_tree():
+			buttons[btn.text] = btn
+	_check(buttons.has("草药煎药") and buttons.has("服药回血"), "inventory_ui_buttons_visible")
+	if buttons.has("草药煎药") and buttons.has("服药回血"):
+		buttons["草药煎药"].pressed.emit()
+		_check(gs.potions == 1 and gs.item_count("herb") == 0, "inventory_ui_craft")
+		buttons["服药回血"].pressed.emit()
+		_check(gs.hp == 80 and gs.potions == 0, "inventory_ui_heal")
+		var updated := false
+		for label: Label in hud.overlay_root.find_children("*", "Label", true, false):
+			if label.is_visible_in_tree() and label.text.contains("行囊尚空") and label.text.contains("药 × 0") and label.text.contains("80 / 100"):
+				updated = true
+		_check(updated, "inventory_ui_shows_settled_state")
+		var saved: Dictionary = sm.load_state(path)
+		_check(saved.ok and saved.data.player.hp == 80 and saved.data.player.potions == 0, "inventory_ui_persists")
+	hud.open_shop()
+	await process_frame
+	await process_frame
+	var purchase_rects: Array[Rect2] = []
+	var close_rect := Rect2()
+	var potion_btn: Button
+	for btn: Button in hud.overlay_root.find_children("*", "Button", true, false):
+		if not btn.is_visible_in_tree():
+			continue
+		if btn.text == "关闭":
+			close_rect = btn.get_global_rect()
+		elif btn.text.ends_with("两购买"):
+			purchase_rects.append(btn.get_global_rect())
+			if btn.text == "20 两购买":
+				potion_btn = btn
+	var clear: bool = close_rect.has_area() and purchase_rects.size() == gs.shop_goods().size()
+	for rect in purchase_rects:
+		clear = clear and rect.has_area() and not close_rect.intersects(rect)
+	_check(clear, "shop_close_clear_of_all_purchase_buttons")
+	_check(potion_btn != null and not potion_btn.disabled, "shop_ui_can_buy")
+	if potion_btn != null:
+		potion_btn.pressed.emit()
+		_check(gs.potions == 1 and gs.gold == 10 and potion_btn.disabled and not gs.shop_offer("potion").ok, "shop_ui_funds_sync")
+	gs.gold = 200
+	gs.buy_shop_good("iron_armor")
+	_check(gs.shop_offer("iron_armor").unavailable, "shop_ui_owned")
+	for i in 3:
+		gs.buy_shop_good("elixir_def")
+	_check(gs.shop_offer("elixir_def").unavailable and not gs.buy_shop_good("elixir_def").ok, "shop_ui_def_limit")
+	main.queue_free()
+	await process_frame
+	sm.delete_save(path)
+	gs.reset_new_game()
+	return true
+
+func test_inventory_notifications() -> bool:
+	var gs := root.get_node("GameState")
+	gs.reset_new_game()
+	gs.gain_item("herb", 1)
+	gs.gain_item("bamboo_leaf", 1)
+	var events: Array = []
+	var collect := func() -> void:
+		events.append([gs.item_count("herb"), gs.item_count("bamboo_leaf"), gs.potions])
+	gs.changed.connect(collect)
+	gs.craft_potion_from_herbs()
+	_check(events == [[0, 0, 3]], "craft_exposes_only_final_state")
+	events.clear()
+	gs.craft_potion_from_herbs()
+	gs.consume_item("herb")
+	gs.use_potion_explore()
+	_check(events.is_empty(), "rejected_inventory_operations_are_silent")
+	gs.gain_item("herb", 2)
+	gs.consume_item("herb")
+	_check(events == [[2, 0, 3], [1, 0, 3]], "direct_item_changes_notify_once")
+	gs.changed.disconnect(collect)
+	gs.reset_new_game()
+	return true
+
+func test_inventory_transactions() -> bool:
+	var gs := root.get_node("GameState")
+	var sm := root.get_node("SaveManager")
+	var path := "user://test_inventory_transactions.json"
+	sm.delete_save(path)
+	gs.reset_new_game()
+	var cap := int(gs.effective_max_hp())
+	gs.potions = 1
+	var result: Dictionary = gs.use_potion_explore()
+	_check(not result.ok and gs.potions == 1 and gs.hp == cap, "inventory_full_hp_keeps_potion")
+	gs.hp = cap - 6
+	result = gs.use_potion_explore()
+	_check(result.ok and result.heal == 6 and gs.hp == cap and gs.potions == 0, "inventory_caps_heal")
+	gs.hp = cap - 60
+	result = gs.use_potion_explore()
+	_check(not result.ok and gs.hp == cap - 60 and gs.potions == 0, "inventory_empty_rejected")
+	gs.gain_item("herb", 1)
+	_check(not gs.consume_item("herb", 2) and not gs.consume_item("herb", 0), "inventory_invalid_debit")
+	result = gs.craft_potion_from_herbs()
+	_check(not result.ok and gs.item_count("herb") == 1 and gs.potions == 0, "inventory_no_partial_debit")
+	gs.gain_item("bamboo_leaf", 1)
+	gs.gain_item("herb_rare", 1)
+	result = gs.craft_potion_from_herbs()
+	_check(result.ok and gs.potions == 1 and gs.item_count("herb_rare") == 0 and gs.item_count("herb") == 1 and gs.item_count("bamboo_leaf") == 1, "inventory_rare_first")
+	result = gs.craft_potion_from_herbs()
+	_check(result.ok and gs.potions == 2 and gs.inventory.is_empty(), "inventory_mixed_recipe")
+	gs.gain_item("bamboo_leaf", 2)
+	gs.gain_item("herb", 2)
+	gs.craft_potion_from_herbs()
+	_check(gs.item_count("herb") == 0 and gs.item_count("bamboo_leaf") == 2 and gs.potions == 3, "inventory_herb_before_leaf")
+	gs.craft_potion_from_herbs()
+	_check(gs.inventory.is_empty() and gs.potions == 4, "inventory_leaf_recipe")
+	result = gs.use_potion_explore()
+	var fight: RefCounted = load("res://scripts/battle/battle_logic.gd").new(cap - 60, 1)
+	var turn: Dictionary = fight.take_turn("potion")
+	_check(result.heal == 35 and turn.heal == result.heal and fight.potions == 0, "inventory_battle_explore_parity")
+	gs.gold = 19
+	_check(not gs.buy_shop_good("potion").ok and gs.gold == 19 and gs.potions == 3, "shop_insufficient_balance")
+	gs.gold = 300
+	_check(not gs.buy_shop_good("unknown").ok and gs.gold == 300, "shop_unknown_id")
+	_check(gs.buy_shop_good("steel_sword").ok and not gs.buy_shop_good("steel_sword").ok and gs.gold == 220, "shop_unique_once")
+	for i in 3:
+		gs.buy_shop_good("elixir_atk")
+	_check(not gs.buy_shop_good("elixir_atk").ok and gs.gold == 85 and gs.elixirs_atk == 3, "shop_elixir_limit")
+	gs.gain_item("herb", 1)
+	_check(gs.save_game(path).ok, "inventory_save")
+	gs.reset_new_game()
+	_check(gs.load_game(path).ok and gs.item_count("herb") == 1 and gs.potions == 3 and gs.gold == 85 and gs.has_gear("steel_sword"), "inventory_restore")
+	sm.delete_save(path)
+	gs.reset_new_game()
 	return true
 
 func test_battle_logic_combat_and_posture_execute() -> bool:
@@ -831,7 +993,7 @@ func test_input_encounters_and_backup() -> bool:
 		world.player._dash_cd = 0.0
 		world.player._dash_timer = 0.0
 		_press_key(code)
-		_check(world.player._dash_timer > 0.0, "dash_" + OS.get_keycode_string(code))
+		_check(world.player.is_dashing(), "dash_" + OS.get_keycode_string(code))
 	for code: Key in [KEY_J, KEY_SPACE]:
 		world.player._attack_timer = 0.0
 		_press_key(code)
@@ -986,9 +1148,8 @@ func test_crowd_detail() -> bool:
 	var visitor := RemoteHero.new()
 	root.add_child(visitor)
 	var rig := visitor._rig
-	var resident := CharacterRig3D.new()
+	var resident := CharacterRig3D.new({"face": 1})
 	resident.adaptive = true
-	resident._palette.face = 1
 	root.add_child(resident)
 	var low := rig.find_child("CrowdBody",true,false) as MeshInstance3D
 	var other := resident.find_child("CrowdBody",true,false) as MeshInstance3D
@@ -1020,4 +1181,263 @@ func test_crowd_detail() -> bool:
 	visitor.queue_free()
 	resident.queue_free()
 	await process_frame
+	return true
+
+func test_bounty_atomic_notifications_and_rules() -> bool:
+	const Catalog := preload("res://scripts/inventory/item_catalog.gd")
+	const BountyRules := preload("res://scripts/quest/bounty_rules.gd")
+	var gs := root.get_node("GameState")
+	gs.reset_new_game()
+
+	# Catalog read-only & gear bonus alignment
+	var b_cfg := Catalog.bounties()
+	var g_cfg := Catalog.gear_bonuses()
+	_check(b_cfg.is_read_only() and b_cfg["combat"].is_read_only() and b_cfg["explore"].is_read_only(), "catalog_bounties_read_only")
+	_check(g_cfg.is_read_only() and g_cfg["steel_sword"].is_read_only() and g_cfg["iron_armor"].is_read_only(), "catalog_gear_bonuses_read_only")
+	var base_hp := int(gs.effective_max_hp())
+	var base_atk := int(gs.effective_attack())
+	var base_def := int(gs.effective_defense())
+	gs.gold = 500
+	gs.buy_shop_good("steel_sword")
+	gs.buy_shop_good("iron_armor")
+	gs.buy_shop_good("elixir_atk")
+	gs.buy_shop_good("elixir_def")
+	_check(int(gs.effective_attack()) == base_atk + Catalog.gear_bonus("steel_sword", "atk") + Catalog.gear_bonus("elixir_atk", "atk"), "catalog_gear_atk_matches")
+	_check(int(gs.effective_defense()) == base_def + Catalog.gear_bonus("iron_armor", "def") + Catalog.gear_bonus("elixir_def", "def"), "catalog_gear_def_matches")
+	_check(int(gs.effective_max_hp()) == base_hp + Catalog.gear_bonus("iron_armor", "hp") + Catalog.gear_bonus("elixir_def", "hp"), "catalog_gear_hp_matches")
+
+	# Pure BountyRules checks
+	_check(BountyRules.next_kind("", "") == "combat" and BountyRules.next_kind("", "combat") == "explore" and BountyRules.next_kind("explore", "") == "combat", "bounty_rules_alternation")
+	_check(not BountyRules.advance("combat", "combat", 0, 2, 0).changed and not BountyRules.advance("combat", "combat", 0, 2, -1).changed, "bounty_rules_rejects_nonpositive_delta")
+	_check(not BountyRules.can_claim("combat", 1, 2) and BountyRules.can_claim("combat", 2, 2), "bounty_rules_claim_gate")
+
+	# Atomic single-shot changed notification for combat & explore bounty claims
+	gs.reset_new_game()
+	var events: Array = []
+	var collect := func() -> void:
+		events.append([gs.bounty_kind, gs.gold, gs.cultivation, gs.reputation, gs.item_count("herb_rare")])
+	gs.changed.connect(collect)
+
+	# Rejected operations stay silent
+	_check(not gs.claim_bounty_reward().ok and events.is_empty(), "bounty_rejected_claim_silent")
+	_check(gs.advance_bounty("combat", 1).is_empty() and events.is_empty(), "bounty_rejected_advance_silent")
+
+	# Combat bounty lifecycle
+	_check(gs.accept_next_bounty().ok and events.size() == 1, "bounty_accept_combat_once")
+	events.clear()
+	_check(not gs.accept_next_bounty().ok and events.is_empty(), "bounty_duplicate_accept_silent")
+	_check(gs.advance_bounty("combat", 0).is_empty() and events.is_empty(), "bounty_zero_advance_silent")
+	gs.advance_bounty("combat", 2)
+	_check(events.size() == 1, "bounty_advance_combat_once")
+	events.clear()
+	var c1: Dictionary = gs.claim_bounty_reward()
+	_check(c1.ok and events.size() == 1 and events[0] == ["", 90, 3, 2, 0], "bounty_claim_combat_atomic_single_changed")
+	_check(str(c1.text) == "悬赏告成 · 赏银 +60 两 · 修为 +3 · 声望 +2", "bounty_claim_combat_text")
+
+	# Explore bounty lifecycle (gold + herb_rare + cultivation + reputation in ONE changed emit)
+	events.clear()
+	_check(gs.accept_next_bounty().ok and gs.bounty_kind == "explore", "bounty_accept_explore")
+	gs.advance_bounty("explore", 3)
+	events.clear()
+	var c2: Dictionary = gs.claim_bounty_reward()
+	_check(c2.ok and events.size() == 1 and events[0] == ["", 140, 5, 3, 1], "bounty_claim_explore_atomic_single_changed")
+	_check(str(c2.text) == "寻宝悬赏告成 · 赏银 +50 两 · 银脉药苗 ×1 · 修为 +2", "bounty_claim_explore_text")
+
+	gs.changed.disconnect(collect)
+	gs.reset_new_game()
+	return true
+
+func test_quest_rules_conditions_and_dq05_rollback() -> bool:
+	const QuestRules := preload("res://scripts/quest/quest_rules.gd")
+	const QuestConditions := preload("res://scripts/quest/quest_conditions.gd")
+	const SaveCodec := preload("res://scripts/save/save_codec.gd")
+	var gs := root.get_node("GameState")
+	var sm := root.get_node("SaveManager")
+	var scratch := "user://test_dq05_rollback.json"
+	sm.delete_save(scratch)
+	gs.reset_new_game()
+
+	# Pure tri-state conditions: unknown/disabled never truthy even under not()
+	var q_get := func(q: String) -> String:
+		if q == "main.ok":
+			return "accepted"
+		if q == "side.dis":
+			return "disabled"
+		return "unknown"
+	var f_get := func(k: String) -> Variant:
+		return true if k == "battle.liheng.won" else false
+	_check(QuestConditions.eval_condition({"quest": "main.ok", "equals": "accepted"}, q_get, f_get) == QuestConditions.Tri.TRUE, "cond_quest_equals_true")
+	_check(QuestConditions.eval_condition({"quest": "main.ok", "in": ["accepted", "delivered"]}, q_get, f_get) == QuestConditions.Tri.TRUE, "cond_quest_in_true")
+	_check(QuestConditions.eval_condition({"not": {"quest": "side.dis", "equals": "completed"}}, q_get, f_get) == QuestConditions.Tri.UNKNOWN, "cond_not_disabled_stays_unknown")
+	_check(not QuestConditions.conditions_ok([{"not": {"quest": "missing.q", "equals": "completed"}}], q_get, f_get), "cond_unknown_never_truthy")
+	_check(QuestConditions.eval_condition({"any": [{"quest": "side.dis", "equals": "completed"}, {"flag": "battle.liheng.won", "equals": true}]}, q_get, f_get) == QuestConditions.Tri.TRUE, "cond_any_true_beats_unknown")
+	_check(QuestConditions.eval_condition({"all": [{"quest": "side.dis", "equals": "completed"}, {"flag": "battle.other.won", "equals": true}]}, q_get, f_get) == QuestConditions.Tri.FALSE, "cond_all_false_beats_unknown")
+
+	# Single-shot changed notification on dispatch_quest_event (normalize + emit merged)
+	var dispatch_hits := [0]
+	var on_hit := func() -> void: dispatch_hits[0] += 1
+	gs.changed.connect(on_hit)
+	var ev_accept: Dictionary = gs.dispatch_quest_event(gs.MAIN_QUEST, "accept")
+	_check(ev_accept.applied and dispatch_hits[0] == 1 and gs.side_state == "available", "quest_dispatch_accept_single_changed")
+	dispatch_hits[0] = 0
+	var ev_noop: Dictionary = gs.dispatch_quest_event(gs.MAIN_QUEST, "accept")
+	_check(not ev_noop.applied and dispatch_hits[0] == 0, "quest_dispatch_noop_silent")
+	gs.changed.disconnect(on_hit)
+
+	# NPC exclusivity invariant across all chapter milestones
+	var exclusivity_ok := true
+	for combo: Array in [
+		["notAccepted", "locked", "locked", false],
+		["accepted", "locked", "locked", false],
+		["delivered", "available", "locked", true],
+		["delivered", "accepted", "locked", true],
+		["delivered", "toldByLiheng", "locked", true],
+		["delivered", "stationCleared", "locked", true],
+		["delivered", "completed", "available", true],
+		["delivered", "completed", "accepted", true],
+		["delivered", "completed", "stairCleared", true],
+		["delivered", "completed", "gateHeld", true],
+		["delivered", "completed", "completed", true],
+	]:
+		var snap: Dictionary = gs._quest_snapshot()
+		snap["main_state"] = combo[0]
+		snap["ch2_main_state"] = combo[1]
+		snap["ch3_main_state"] = combo[2]
+		var flg := {"battle.liheng.won": combo[3]}
+		var lin_cnt := 0
+		for pt: String in QuestRules.NPC_POINTS["linzhaowan"]:
+			if QuestRules.is_point_visible(snap, flg, pt):
+				lin_cnt += 1
+		var li_cnt := 0
+		for pt: String in QuestRules.NPC_POINTS["liheng"]:
+			if QuestRules.is_point_visible(snap, flg, pt):
+				li_cnt += 1
+		if lin_cnt != 1 or li_cnt > 1:
+			exclusivity_ok = false
+	_check(exclusivity_ok, "quest_rules_npc_exclusivity_all_chapters")
+
+	# DQ-05 rollback via GameHUD.settle_after_dialogue() on simulated rename failure + clean retry
+	gs.reset_new_game()
+	gs.main_state = "delivered"
+	gs.flags["battle.liheng.won"] = true
+	gs.side_state = "ready"
+	gs.side_receipt = null
+	var hud_script := load("res://scripts/ui/hud.gd") as GDScript
+	var hud: Node = hud_script.new()
+	root.add_child(hud)
+	await process_frame
+	hud.save_path_override = scratch
+
+	var rew: Dictionary = gs.dispatch_quest_event(gs.SIDE_QUEST, "talkZhou")
+	_check(rew.applied and rew.reward and gs.side_state == "completed" and gs.side_receipt == gs.SIDE_RECEIPT and gs.has_pending_settlement(), "dq05_reward_staged_before_save")
+	_check(hud.pending_reward_texts() == ["同行之约"], "dq05_hud_caches_reward_before_save")
+
+	sm.test_fail_stage = "rename"
+	var fail_res: Dictionary = hud.settle_after_dialogue(false)
+	_check(not bool(fail_res.get("ok", true)) and bool(fail_res.get("rolled_back", false)), "dq05_save_fail_triggers_rollback")
+	_check(gs.side_state == "ready" and gs.side_receipt == null and not gs.has_pending_settlement(), "dq05_state_and_receipt_rolled_back")
+	_check(hud.pending_reward_texts().is_empty() and hud.toast.text.contains("存档失败，奖励未发放"), "dq05_hud_drops_cache_and_notifies_retry")
+
+	# Retry succeeds durably
+	var rew2: Dictionary = gs.dispatch_quest_event(gs.SIDE_QUEST, "talkZhou")
+	var ok_res: Dictionary = hud.settle_after_dialogue(false)
+	_check(rew2.reward and bool(ok_res.get("ok", false)) and gs.side_state == "completed" and gs.side_receipt == gs.SIDE_RECEIPT and not gs.has_pending_settlement(), "dq05_retry_commits_durably")
+	_check(hud.toast.text.begins_with("奖励 · 同行之约"), "dq05_retry_shows_reward_toast")
+
+	# SaveCodec unknown-field & integral-float preservation round-trip
+	var raw_save: Dictionary = gs.to_dict()
+	raw_save["futureTop"] = 7.0
+	(raw_save["quests"] as Dictionary)["future.quest"] = {"step": 3.0}
+	((raw_save["quests"] as Dictionary)["side"] as Dictionary)["futureMeta"] = 9.0
+	(raw_save["player"] as Dictionary)["futureBadge"] = "sword"
+	_check(gs.apply_dict(raw_save), "save_codec_apply_with_unknowns_ok")
+	var roundtrip: Dictionary = gs.to_dict()
+	_check(typeof(roundtrip.get("futureTop")) == TYPE_INT and roundtrip["futureTop"] == 7, "save_codec_preserves_top_int")
+	_check(typeof(((roundtrip["quests"] as Dictionary)["future.quest"] as Dictionary)["step"]) == TYPE_INT, "save_codec_preserves_quest_int")
+	_check(int(((roundtrip["quests"] as Dictionary)["side"] as Dictionary).get("futureMeta", 0)) == 9, "save_codec_preserves_block_extra")
+	_check(str((roundtrip["player"] as Dictionary).get("futureBadge", "")) == "sword", "save_codec_preserves_player_extra")
+	_check(SaveCodec.restore_ints({"n": 5.0, "f": 2.5})["n"] is int and is_equal_approx(SaveCodec.restore_ints({"n": 5.0, "f": 2.5})["f"], 2.5), "save_codec_restore_ints_exact")
+
+	hud.queue_free()
+	await process_frame
+	sm.delete_save(scratch)
+	gs.reset_new_game()
+	return true
+
+func test_hud_viewmodel_online_visibility_and_copy() -> bool:
+	const Catalog := preload("res://scripts/inventory/item_catalog.gd")
+	const HudViewModel := preload("res://scripts/ui/hud_view_model.gd")
+	const InventoryViewModel := preload("res://scripts/ui/inventory_view_model.gd")
+	var gs := root.get_node("GameState")
+	gs.reset_new_game()
+
+	# Catalog loading tips & season flavour
+	var tips := Catalog.loading_tips()
+	_check(tips.size() >= 10, "catalog_loading_tips_populated")
+	var tips_clean := true
+	for tip: String in tips:
+		if tip.contains("{") or tip.contains("}"):
+			tips_clean = false
+	_check(tips_clean, "catalog_loading_tips_formatted_clean")
+	for s_idx in 4:
+		_check(Catalog.season_flavour(s_idx, "clear") != "" and Catalog.season_flavour(s_idx, "mist") != "", "catalog_season_flavour_%d" % s_idx)
+	_check(Catalog.season_flavour(3, "rain") == Catalog.season_flavour(3, "snow") and Catalog.season_flavour(3, "snow") != "", "catalog_winter_rain_uses_snow_flavour")
+
+	# Stateless HudViewModel formatting
+	var q_lines: Array[String] = ["主线 · 前往竹林", "支线 · 村口周伯有话说"]
+	_check(HudViewModel.quest_tracker_text(q_lines, "悬赏 · 切磋（0 / 2）", false) == "悬赏 · 切磋（0 / 2）\n主线 · 前往竹林", "hud_vm_tracker_prioritizes_bounty")
+	_check(HudViewModel.quest_tracker_text(q_lines, "", true) == "▸ 主线 · 前往竹林", "hud_vm_tracker_collapsed")
+	_check(HudViewModel.quest_tracker_text([], "", false) == "江湖游历 · 寻访故人与奇遇", "hud_vm_tracker_empty_fallback")
+	_check(not HudViewModel.quest_panel_visible(true, true, "主线") and HudViewModel.quest_panel_visible(true, false, "主线"), "hud_vm_quest_panel_hidden_online")
+	_check(HudViewModel.cultivation_summary("引气", 3, 10, 50) == "引气 3层 · 50两", "hud_vm_cultivation_active")
+	_check(HudViewModel.cultivation_summary("化境", 20, 0, 99) == "化境 圆满 · 99两", "hud_vm_cultivation_capped")
+	_check(HudViewModel.bounty_panel_state("", 0, 0, "").action == "accept", "hud_vm_bounty_accept")
+	_check(HudViewModel.bounty_panel_state("combat", 1, 2, "进行").action == "none" and HudViewModel.bounty_panel_state("combat", 1, 2, "进行").button_disabled, "hud_vm_bounty_in_progress")
+	_check(HudViewModel.bounty_panel_state("combat", 2, 2, "完成").action == "claim" and not HudViewModel.bounty_panel_state("combat", 2, 2, "完成").button_disabled, "hud_vm_bounty_claim")
+	_check(HudViewModel.location_text(true, 3, 42, "青溪村", "day", "clear", 0, "clear") == "在线 3 · 小队 #42", "hud_vm_location_online")
+	_check(HudViewModel.location_text(false, 0, 0, "青溪村", "dawn", "rain", 3, "snow") == "青溪村 · 冬 卯时 雪", "hud_vm_location_winter_snow")
+	var st := HudViewModel.season_toast(true, "2026-12-21", 3, 613.0, "snow")
+	_check(st.begins_with("预览 · 2026-12-21 · 冬 · 昼长 10 时 13 分\n") and st.contains(Catalog.season_flavour(3, "snow")), "hud_vm_season_toast_includes_flavour")
+
+	# InventoryViewModel reads gear names from Catalog
+	gs.gold = 200
+	gs.buy_shop_good("steel_sword")
+	gs.buy_shop_good("iron_armor")
+	var bag_str := InventoryViewModel.bag_text(gs)
+	_check(bag_str.contains(Catalog.good_name("steel_sword")) and bag_str.contains(Catalog.good_name("iron_armor")), "inventory_vm_uses_catalog_gear_names")
+
+	# Regression: online mode keeps quest_panel hidden across refresh() & set_explore_mode()
+	var world := ShanheWorld3D.new()
+	root.add_child(world)
+	var hud_script := load("res://scripts/ui/hud.gd") as GDScript
+	var hud: Node = hud_script.new()
+	root.add_child(hud)
+	await process_frame
+	hud.bind_world(world, world.player)
+	hud.village.socket = WebSocketPeer.new()
+	hud.village.status_changed.emit("已入村")
+	_check(not hud.quest_panel.visible, "hud_online_hides_quest_panel")
+	hud.refresh()
+	_check(not hud.quest_panel.visible, "hud_online_refresh_keeps_quest_panel_hidden")
+	hud.set_explore_mode(true)
+	_check(not hud.quest_panel.visible, "hud_online_explore_mode_keeps_quest_panel_hidden")
+	hud.village.socket = null
+	hud.village.status_changed.emit("已离村")
+	_check(hud.quest_panel.visible, "hud_offline_restores_quest_panel")
+	hud.cycle_season()
+	_check(hud.toast.text.contains("\n") and hud.toast.text.contains(Catalog.season_flavour(world.climate.season, world.climate.current_weather)), "hud_cycle_season_shows_flavour")
+
+	# Loading scene wires Band/Tip cleanly from catalog
+	var loader := (load("res://scenes/loading.tscn") as PackedScene).instantiate()
+	loader.set_process(false)
+	root.add_child(loader)
+	await process_frame
+	var tip_node := loader.get_node_or_null("Band/Tip") as Label
+	_check(tip_node != null and tip_node.text.begins_with("江湖贴士 · ") and not tip_node.text.contains("{"), "loading_scene_displays_catalog_tip")
+
+	loader.queue_free()
+	hud.queue_free()
+	world.queue_free()
+	await process_frame
+	gs.reset_new_game()
 	return true

@@ -16,12 +16,12 @@ func build(world: ShanheWorld3D, id: int) -> void:
 	var wood := Hd2dMaterials.make_toon_material(Hd2dMaterials.PAL_WARM_GREY)
 	var sash := Hd2dMaterials.make_toon_material(Hd2dMaterials.PAL_VERMILION)
 	var trim := Hd2dMaterials.make_toon_material(Hd2dMaterials.PAL_WARM_SAND)
-	world._add_box_mesh(self, "Base", Vector3(0.88, 0.2, 0.82), Vector3(0, 0.15, 0), wood)
-	world._add_box_mesh(_body, "Post", Vector3(0.34, 1.6, 0.34), Vector3(0, 1, 0), wood)
-	world._add_box_mesh(_body, "Arms", Vector3(1.32, 0.16, 0.18), Vector3(0, 1.24, 0), trim)
-	world._add_box_mesh(_body, "Belt", Vector3(0.39, 0.18, 0.39), Vector3(0, 0.91, 0), sash)
-	world._add_box_mesh(_body, "Head", Vector3(0.45, 0.42, 0.45), Vector3(0, 1.74, 0), trim)
-	world._add_box_mesh(_body, "Band", Vector3(0.47, 0.11, 0.47), Vector3(0, 1.8, 0), sash)
+	world.add_box_mesh(self, "Base", Vector3(0.88, 0.2, 0.82), Vector3(0, 0.15, 0), wood)
+	world.add_box_mesh(_body, "Post", Vector3(0.34, 1.6, 0.34), Vector3(0, 1, 0), wood)
+	world.add_box_mesh(_body, "Arms", Vector3(1.32, 0.16, 0.18), Vector3(0, 1.24, 0), trim)
+	world.add_box_mesh(_body, "Belt", Vector3(0.39, 0.18, 0.39), Vector3(0, 0.91, 0), sash)
+	world.add_box_mesh(_body, "Head", Vector3(0.45, 0.42, 0.45), Vector3(0, 1.74, 0), trim)
+	world.add_box_mesh(_body, "Band", Vector3(0.47, 0.11, 0.47), Vector3(0, 1.8, 0), sash)
 	_title.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_title.position.y = 2.54
 	_title.font_size = 40
