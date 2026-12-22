@@ -1,45 +1,31 @@
-# 山河剑行 · Unreal Engine 5.9 国风武侠 MMOARPG
+# 游戏
 
-> **唯一开发线**：**Unreal Engine 5.9（`ue5_mmoarpg/`）** + **Rust 20Hz 权威 MMO 服务器（`server_rust/`）** + **Blender 5.3 / UE MCP 资产管线**。
-> Godot 与 Unity 版本已于 v0.7.2 **正式弃用并移出主分支**，源码完整保留在 Git 标签中，可随时 `git checkout <tag>` 回溯。
+《山河剑行》是一个开发中的国风武侠角色扮演游戏项目，当前围绕单机探索、回合战斗、局域网多人互动与山水场景持续迭代。仓库按引擎分分支维护，各分支的代码与实测结果严格分开记录。
 
-## 目录结构
+## 分支导览
 
-| 路径 | 说明 |
-| --- | --- |
-| `ue5_mmoarpg/` | UE 5.9 客户端工程（`ShanheMMO.uproject`、关卡、蓝图、Python 构建脚本、C++ 网络参考源码），详见 [ue5_mmoarpg/README.md](ue5_mmoarpg/README.md) |
-| `server_rust/` | Rust 20Hz 权威 MMO 服务器（纯 std、零外部依赖，监听 `0.0.0.0:7891`，二进制协议 `0x0001..0x0108`） |
-| `docs/` | 引擎无关的设计规格：剧情 `story-data.md`、玩法 `gameplay-spec.md`、UI `ui-spec.md`、对话 `dialogue-v1.md`、存档契约等 |
-| `data/` | 剧情/NPC/遭遇/成长等 JSON 数据（待导入为 UE DataTable） |
-| `assets/` | 历史美术与音频源素材（GLB 模型、立绘、图标、字体、音频），作为 UE 导入素材来源；许可见 `CREDITS-AUDIO.md` |
-| `handover/` | 交接记录与改动日志 |
+| 分支 | 状态 | 内容 | 入口 |
+| --- | --- | --- | --- |
+| [`godot-2d`](https://github.com/vattespraska-a11y/7891/tree/godot-2d) | **当前活跃开发线** | Godot 4.7.2 · v0.10.0「青溪河谷」PC 预览版（含第 1、2 轮架构重构、Rust 游客联机与河谷 Blender 工程） | 切到 `godot-2d` 分支，用 Godot 4.7.2 打开根目录 `project.godot` |
+| [`main`](https://github.com/vattespraska-a11y/7891/tree/main) | 历史留档（v0.7.4） | Unreal Engine 5.9 客户端工程与旧版 Rust TCP 服务端 | [UE 客户端工程](ue5_mmoarpg/ShanheMMO.uproject) · [服务端](server_rust/) |
 
-## 快速开始
+## 当前真实进度（以 `godot-2d` 分支为准）
 
-1. **编辑器**：双击 `ue5_mmoarpg/启动_UE5编辑器.bat`，默认打开主城 `/Game/Shanhe/Maps/L_QingxiVillage`，按 `Alt + P` 实机游玩（WASD 移动、鼠标 360° 视角、Space 跳跃）。
-2. **服务器**：
-   ```bash
-   cd server_rust && cargo build --release
-   ```
-   然后运行 `ue5_mmoarpg/启动_MMO服务器.bat`（Windows），或直接执行 `server_rust/target/release/shanhe_mmo_server --bind 0.0.0.0:7891`。
-3. **联调**：`python ue5_mmoarpg/Scripts/ue5_mmo_live_test.py --host 127.0.0.1 --port 7891`。
+- **已实现玩法与重构**：
+  - 16 区块开放世界、3 章主线与 5 条支线、42 条动态机缘（每 24 游戏分钟刷新）、31 名剧情/散人 NPC、回合制战斗、四宗心法、市集与悬赏、带 `.bak` 恢复及 `DQ-05` 存盘失败回滚的本地原子存档（v1~v3 兼容）。
+  - 俯视/越肩双视角切换（`V`）、青溪本地四季预览与词条（`F6`）、随机换景（`F7`）、加载屏进度与江湖贴士（`scenes/loading.tscn`）。
+  - 单机自由活动时按 `F8` 可进入独立「青溪河谷」步行观景（`1`~`4` 切换机位，`Esc`/`F8` 返回原地图）。
+  - 已完成两轮模块解耦：静态目录 `data/catalog.json` + 只读 `ItemCatalog`，拆出 `InventoryRules`、`BountyRules`、`QuestRules`、`QuestConditions`、`SaveCodec` 及无状态 `InventoryViewModel`、`HudViewModel`，生产脚本跨模块 `._` 私有访问归零。
+  - 局域网游客联机（`server_rust/` `shanhe_online`）：支持本机/可信局域网内双人同屏移动、世界/小队聊天、组队与青溪村心木人服务端权威合练。
 
-## 版本标签
+- **已执行测试结果**：
+  - Linux ARM64 + Godot 4.7.2 无头验证：静态门禁 101 文件 0 错误 0 警告、10 个着色器解析通过、3D 场景 0 问题、启动入口 threaded/sequential 双模式通过、**主工程 405 项自动化回归全通过（0 失败、0 泄漏）**、青溪河谷 10 项回归通过、60 帧无头冒烟 0 ERROR、跨版本双向存档互通通过、本机双客户端 WebSocket 真联机冒烟通过。
+  - Android 局部场景短测（Adreno 750 / Vulkan Mobile，1280×720 单独加载 `valley/river.tscn`）：浅滩固定机位 6.242 秒绘制 64 帧，平均约 **10.3 帧/秒**（性能仍需优化）。
 
-| Git Tag | 引擎 | 说明 |
-| --- | --- | --- |
-| `v0.5.0-godot` | Godot 4.7.2 + Rust GDExtension | **已弃用**。高模仙侠、Mobile 渲染、10/10 门禁 |
-| `v0.6.0-unity-mmo` | Unity 6.7 URP + Rust 服务器 | **已弃用**。MMOARPG 垂直切片、C#↔Rust 联调 |
-| `v0.7.0-ue5-mmo` | UE 5.9 | UE 迁移首版：73k 沈砚、Nanite 苍梧剑坛模块、双关卡、UE MCP |
-| `v0.7.1-ue5-playable` | UE 5.9 | 可玩版本：`BP_ShanhePlayer`、`BP_ShanheGameMode`、八卦剑坛碰撞 |
-| `v0.7.1-archive-all` | 全部 | 弃用前完整快照（含 Godot 与 Unity 全部文件） |
-| `v0.7.2-ue-only` | UE 5.9 only | 移除 Godot 工程与 Unity 客户端；Rust 服务器迁至根目录 `server_rust/` |
-| `v0.7.3-ue-data` | UE 5.9 only | 清理 `res://` 与 `.gdignore`；完成 11 张 UE DataTable 导出与离线契约校验；补齐 `Source_MMO_Ref/` 模块脚手架与导入脚本 |
-| **v0.7.4（main）** | **UE 5.9 only** | 实现 UE 5.9 C++ 核心子系统（原子存档 `ShanheSaveSubsystem`、三值逻辑对话 `ShanheDialogueSubsystem`、机缘成长 `ShanheEncounterSubsystem`）及 C++ 自动化测试 `ShanheCoreTests.cpp` |
+- **尚未达标与未验证项（如实说明）**：
+  - **人物与动作**：主角仍为 27 骨程序姿势插值，无动捕、无面部表情系统与布料物理，未达到《永劫无间》级写实人物与动作标准。
+  - **河谷场景**：采用原创合成地形与 Poly Haven CC0 1K 贴图，非真实地点测绘数据，未达到现场实拍级真实感；河谷暂未接入任务、NPC、四季联动与联机。
+  - **真机与硬件性能未验**：PC 截图来自 Linux 软件渲染，**实体独立显卡 Forward+ 1080p 60 帧、显存峰值、真实音频播放、Android 完整安装包与手机触控均未验证**。
+  - **MMORPG 正式能力未完成**：当前联机仅限本机/可信局域网临时游客会话，尚无公网账号鉴权、WSS、服务端持久存档与高并发压测。
 
-## 待办
-
-- 在 Windows 开发机运行 `ue5_import_data_and_media.py`，将立绘/图标/音频/字体与 11 张 DataTable 导入 UE 内容目录。
-- 安装 Visual Studio / MSVC 后，运行 `python ue5_mmoarpg/Scripts/enable_cpp_module.py --apply`，编译 `ShanheMMOEditor` 并执行 Headless 自动化测试 `Automation RunTest ShanheMMO;Quit`。
-- 基于上述 C++ 子系统在 UE 中接入 UMG 对话框、机缘提示与存档菜单。
-- Android 打包改走 UE（Android SDK/NDK 已在本机工具目录）。
+> 详细运行、复测命令、河谷 PC/手机实渲截图与素材署名请直接查看 [`godot-2d` 分支 README](https://github.com/vattespraska-a11y/7891/tree/godot-2d)。
