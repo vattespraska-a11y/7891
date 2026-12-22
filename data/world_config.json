@@ -1,0 +1,179 @@
+{
+  "schemaVersion": 1,
+  "spatial_grid": {
+    "cell_size_m": 16.0
+  },
+  "lod_budgets": {
+    "visitors": 2,
+    "residents": 3,
+    "hysteresis_m": 0.4,
+    "interval_s": 0.2
+  },
+  "realms": {
+    "village": {
+      "label": "青溪村（HD-2D 开放世界）",
+      "spawn": [-30.0, 44.0],
+      "sun_color": "#e8d0a8",
+      "sun_energy": 1.15,
+      "sun_rot_deg": [-42.0, -135.0, 0.0],
+      "ambient_lighten": 0.22,
+      "ambient_energy": 0.48,
+      "fog_color": "#8f9c96",
+      "fog_density": 0.0038
+    },
+    "cangwu": {
+      "label": "苍梧山·演武台（HD-2D）",
+      "spawn": [30.0, 18.0],
+      "sun_color": "#ead4ae",
+      "sun_energy": 1.12,
+      "sun_rot_deg": [-44.0, -132.0, 0.0],
+      "ambient_lighten": 0.20,
+      "ambient_energy": 0.46,
+      "fog_color": "#889894",
+      "fog_density": 0.0042
+    },
+    "donghai": {
+      "label": "东海沧江·听涛古渡（HD-2D）",
+      "spawn": [-30.0, -30.0],
+      "sun_color": "#cad8e2",
+      "sun_energy": 1.08,
+      "sun_rot_deg": [-40.0, -138.0, 0.0],
+      "ambient_lighten": 0.18,
+      "ambient_energy": 0.46,
+      "fog_color": "#7f96a2",
+      "fog_density": 0.0042
+    }
+  },
+  "story_npcs": [
+    {
+      "id": "zhoubo",
+      "name": "周伯",
+      "identity": "villager",
+      "region": "village",
+      "interact_point": "village.zhoubo",
+      "home": [-34.0, 36.0],
+      "portrait": "res://assets/portraits/zhoubo_portrait.png",
+      "story": true
+    },
+    {
+      "id": "mingcheng",
+      "name": "明澄",
+      "identity": "taoist",
+      "region": "village",
+      "interact_point": "village.mingcheng",
+      "home": [-24.0, 37.5],
+      "portrait": "res://assets/portraits/mingcheng_portrait.png",
+      "story": true
+    },
+    {
+      "id": "linzhaowan",
+      "name": "林照晚",
+      "identity": "fisher",
+      "region": "bamboo",
+      "interact_point": "bamboo.linzhaowan",
+      "home": [-24.0, -24.0],
+      "portrait": "res://assets/portraits/linzhaowan_portrait.png",
+      "story": true
+    },
+    {
+      "id": "liheng",
+      "name": "厉横",
+      "identity": "wanderer",
+      "region": "bamboo",
+      "interact_point": "bamboo.liheng",
+      "home": [-36.0, -34.0],
+      "portrait": "res://assets/portraits/liheng_portrait.png",
+      "story": true
+    },
+    {
+      "id": "liheng",
+      "name": "厉横",
+      "identity": "wanderer",
+      "region": "gate",
+      "interact_point": "gate.liheng",
+      "home": [26.0, 22.0],
+      "portrait": "res://assets/portraits/liheng_portrait.png",
+      "story": true
+    },
+    {
+      "id": "linzhaowan",
+      "name": "林照晚",
+      "identity": "fisher",
+      "region": "gate",
+      "interact_point": "gate.linzhaowan",
+      "home": [34.0, 24.0],
+      "portrait": "res://assets/portraits/linzhaowan_portrait.png",
+      "story": true
+    },
+    {
+      "id": "gesancheng",
+      "name": "葛三秤",
+      "identity": "merchant",
+      "region": "mountain_road",
+      "interact_point": "yiting.gesancheng",
+      "home": [26.0, -18.0],
+      "portrait": "res://assets/portraits/gesancheng_portrait.png",
+      "story": true
+    },
+    {
+      "id": "linzhaowan",
+      "name": "林照晚",
+      "identity": "fisher",
+      "region": "mountain_road",
+      "interact_point": "yiting.linzhaowan",
+      "home": [20.0, -16.0],
+      "portrait": "res://assets/portraits/linzhaowan_portrait.png",
+      "story": true
+    },
+    {
+      "id": "yaohang_dashou",
+      "name": "药行打手",
+      "identity": "wanderer",
+      "region": "cliff",
+      "interact_point": "stair.dashou",
+      "home": [86.0, -22.0],
+      "portrait": "res://assets/portraits/unknown_portrait.png",
+      "story": true
+    },
+    {
+      "id": "linzhaowan",
+      "name": "林照晚",
+      "identity": "fisher",
+      "region": "cliff",
+      "interact_point": "stair.linzhaowan",
+      "home": [80.0, -24.0],
+      "portrait": "res://assets/portraits/linzhaowan_portrait.png",
+      "story": true
+    },
+    {
+      "id": "chutie",
+      "name": "褚铁",
+      "identity": "wanderer",
+      "region": "shrine",
+      "interact_point": "hermitage.chutie",
+      "home": [92.0, 18.0],
+      "portrait": "res://assets/portraits/unknown_portrait.png",
+      "story": true
+    },
+    {
+      "id": "linzhaowan",
+      "name": "林照晚",
+      "identity": "fisher",
+      "region": "shrine",
+      "interact_point": "hermitage.linzhaowan",
+      "home": [86.0, 20.0],
+      "portrait": "res://assets/portraits/linzhaowan_portrait.png",
+      "story": true
+    },
+    {
+      "id": "wensu",
+      "name": "闻素",
+      "identity": "elder",
+      "region": "shrine",
+      "interact_point": "hermitage.wensu",
+      "home": [98.0, 22.0],
+      "portrait": "res://assets/portraits/unknown_portrait.png",
+      "story": true
+    }
+  ]
+}

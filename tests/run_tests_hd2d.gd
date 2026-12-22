@@ -52,6 +52,8 @@ func _run_all() -> void:
 		"test_battle_data_catalog_and_styles",
 		"test_battle_viewmodel_presentation",
 		"test_atomic_encounter_and_battle_settlement",
+		"test_spatial_hash_grid_and_aoi",
+		"test_world_config_and_crowd_lod_scheduler",
 		"test_battle_logic_combat_and_posture_execute",
 		"test_bounty_alternation_and_level_bands",
 		"test_hd2d_3d_glbs_and_pixel_textures_load",
@@ -1581,4 +1583,117 @@ func test_atomic_encounter_and_battle_settlement() -> bool:
 
 	gs.changed.disconnect(on_b_changed)
 	gs.reset_new_game()
+	return true
+
+func test_spatial_hash_grid_and_aoi() -> bool:
+	var grid := SpatialHashGrid.new(16.0)
+	_check(grid.cell_of(Vector2(-1.0, 0.0)) == Vector2i(-1, 0) and grid.cell_of(Vector2(16.0, 31.9)) == Vector2i(1, 1), "spatial_grid_cell_coords")
+
+	# Upsert, move across cells, empty-bucket cleanup, circular AoI radius & nearest
+	grid.upsert("a", Vector2(2.0, 3.0))
+	grid.upsert("b", Vector2(10.0, 3.0))
+	grid.upsert("c", Vector2(40.0, 40.0))
+	_check(grid.size() == 3 and grid.cell_count() == 2, "spatial_grid_upsert_counts")
+
+	var near := grid.query_radius(Vector2(0.0, 3.0), 5.0)
+	_check(near == ["a"], "spatial_grid_radius_excludes_far_same_cell")
+	_check(grid.query_nearest(Vector2(7.0, 3.0), 6.0) == "b", "spatial_grid_nearest_exact")
+	_check(grid.query_nearest(Vector2(7.0, 3.0), 2.5) == null, "spatial_grid_nearest_respects_max_radius")
+
+	# Filter predicate excludes specific candidate and returns next closest
+	_check(grid.query_nearest(Vector2(7.0, 3.0), 10.0, func(e): return e != "b") == "a", "spatial_grid_filter_predicate")
+
+	# Moving an entity across cells removes emptied cell bucket
+	grid.upsert("c", Vector2(4.0, 3.0))
+	_check(grid.cell_count() == 1 and grid.query_nearest(Vector2(4.1, 3.0), 2.0) == "c", "spatial_grid_move_prunes_empty_cell")
+	_check(grid.remove("b") and not grid.remove("b") and grid.size() == 2, "spatial_grid_remove_idempotent")
+
+	# Stale freed Object is pruned lazily on query without crashing
+	var temp := Node3D.new()
+	grid.upsert(temp, Vector2(0.0, 0.0))
+	temp.free()
+	_check(grid.query_nearest(Vector2(0.0, 0.0), 1.0) == null and grid.size() == 2, "spatial_grid_prunes_freed_object")
+
+	# Exact parity between ShanheWorld3D SpatialHashGrid query and brute-force group scan
+	var gs := root.get_node("GameState")
+	gs.reset_new_game()
+	var w := ShanheWorld3D.new()
+	root.add_child(w)
+	await process_frame
+	var parity_ok := true
+	for probe: Array in [
+		[Vector2(-30.0, 44.0), 12.0],
+		[Vector2(-34.0, 36.0), 3.8],
+		[Vector2(30.0, 18.0), 28.0],
+		[Vector2(86.0, 20.0), 60.0],
+	]:
+		var pos: Vector2 = probe[0]
+		var rad: float = float(probe[1])
+		w.player.teleport_meters(pos)
+		var via_grid: Node3D = w.find_nearest_interactable(rad)
+		var best_bf: Node3D = null
+		var best_sq := rad * rad
+		for node: Node in get_nodes_in_group("interactable"):
+			if not (node is Node3D):
+				continue
+			var n3 := node as Node3D
+			if n3.is_queued_for_deletion() or not n3.visible:
+				continue
+			if n3 is EncounterNode3D and (n3 as EncounterNode3D).used:
+				continue
+			var d_sq := pos.distance_squared_to(Vector2(n3.global_position.x, n3.global_position.z))
+			if d_sq < best_sq:
+				best_sq = d_sq
+				best_bf = n3
+		if via_grid != best_bf:
+			parity_ok = false
+	_check(parity_ok, "world_spatial_grid_matches_bruteforce_parity")
+
+	# O(1) chunk_lookup resolves all 16 distinct regions
+	var found_regions := {}
+	for cx in 4:
+		for cy in 4:
+			var center := Vector2(-120.0 + float(cx) * 60.0 + 30.0, -120.0 + float(cy) * 60.0 + 30.0)
+			w.player.teleport_meters(center)
+			var r := w.region_at_player()
+			found_regions[str(r.get("id", ""))] = true
+	_check(found_regions.size() == 16, "world_chunk_lookup_resolves_all_16_regions")
+
+	w.queue_free()
+	await process_frame
+	return true
+
+func test_world_config_and_crowd_lod_scheduler() -> bool:
+	const WorldConfig := preload("res://scripts/world3d/world_config.gd")
+	const CrowdLod := preload("res://scripts/world3d/crowd_lod_scheduler.gd")
+	var gs := root.get_node("GameState")
+
+	# Read-only WorldConfig matches GameState.VISIBILITY_POINTS 1:1
+	var budgets := WorldConfig.lod_budgets()
+	var realms := WorldConfig.realms()
+	var story := WorldConfig.story_npcs()
+	_check(budgets.is_read_only() and int(budgets["visitors"]) == 2 and int(budgets["residents"]) == 3, "world_config_lod_budgets_read_only")
+	_check(realms.is_read_only() and realms["village"].is_read_only() and WorldConfig.realm("unknown") == realms["village"], "world_config_realms_fallback")
+	_check(story.is_read_only() and story.size() == 13, "world_config_story_npcs_13")
+	var cfg_pts := {}
+	for row: Dictionary in story:
+		cfg_pts[str(row["interact_point"])] = true
+	var vis_pts: Array = gs.get("VISIBILITY_POINTS") as Array
+	var pts_match: bool = cfg_pts.size() == vis_pts.size()
+	for pt_var: Variant in vis_pts:
+		if not cfg_pts.has(str(pt_var)):
+			pts_match = false
+	_check(pts_match, "world_config_story_points_match_visibility_points")
+
+	# CrowdLodScheduler hysteresis prevents flapping when simplified candidate is only 0.2m closer
+	var items := ["detailed_near", "simplified_slightly_closer", "far"]
+	var dists := {"detailed_near": 6.0, "simplified_slightly_closer": 5.8, "far": 15.0}
+	var is_simp := func(k: String) -> bool: return k != "detailed_near"
+	var id_of := func(k: String) -> int: return items.find(k)
+	var ranked := CrowdLod.rank_candidates(items, dists, is_simp, id_of, 0.4)
+	_check(ranked[0] == "detailed_near" and ranked[1] == "simplified_slightly_closer", "crowd_lod_hysteresis_prevents_flapping")
+	# When simplified candidate moves 0.5m closer (> 0.4m hysteresis), it takes priority
+	dists["simplified_slightly_closer"] = 5.5
+	var ranked2 := CrowdLod.rank_candidates(items, dists, is_simp, id_of, 0.4)
+	_check(ranked2[0] == "simplified_slightly_closer", "crowd_lod_hysteresis_allows_decisive_switch")
 	return true

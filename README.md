@@ -1,6 +1,6 @@
 # 游戏
 
-《山河剑行》是一款国风武侠角色扮演游戏。本分支（`godot-2d`）为 **Godot 4.7.2 · v0.10.0「青溪河谷」PC 预览版**，并在 v0.10.0 基础上完成了三轮架构解耦（行囊/商店、任务/悬赏/存档编解码/HUD 表现层、战斗配置/表现层与机缘原子结算）。可在青溪村探索、交谈、触发机缘、回合战斗，也可按 `F8` 进入独立河谷场景步行看景。
+《山河剑行》是一款国风武侠角色扮演游戏。本分支（`godot-2d`）为 **Godot 4.7.2 · v0.10.0「青溪河谷」PC 预览版**，并在 v0.10.0 基础上完成了四轮混合架构重构（结合 UI 轻 MVVM、Type Object 数据驱动、Godot 场景树组合与空间哈希 AoI 索引，详见 [混合架构说明](docs/architecture-hybrid.md)）。可在青溪村探索、交谈、触发机缘、回合战斗，也可按 `F8` 进入独立河谷场景步行看景。
 
 ![青溪河谷浅滩，运行导出包后截取的游戏画面](docs/valley/valley1.png)
 
@@ -31,9 +31,10 @@ godot --path .
 ### 已实现内容
 - **单机主世界与剧情**：16 区块 240m×240m 地图、3 章主线 + 5 条支线、42 条动态机缘（6 处采集 / 13 个宝箱 / 2 道光柱 / 6 场野外战 / 15 处碑刻奇遇，每 24 游戏分钟刷新）、31 名剧情与散人 NPC、回合制战斗、四宗门派心法、市集/悬赏、带 `.bak` 恢复和 `DQ-05` 存盘失败回滚的本地原子存档（v1~v3 兼容）。
 - **青溪河谷独立预览场景**：独立物理世界，地形由 Blender 建模，采用 Poly Haven CC0 1K 贴图、分块植被、草叶风动与独立反射相机水面。
-- **架构重构（已完成第 1、2、3 轮）**：
-  - 静态物品、心法（含绝技与振刀参数）、商品、装备/丹药加成、悬赏配置、加载贴士与四季词条统一收敛至 `data/catalog.json` + 只读 `ItemCatalog`，14 组战斗档案外置至 `data/battles.json` + 只读 `BattleData`，并接入加载界面的「江湖贴士」与四季预览词条；
-  - 拆分纯逻辑模块 `InventoryRules`、`BountyRules`、`QuestRules`、`QuestConditions`、`SaveCodec` 及无状态视图模型 `InventoryViewModel`、`HudViewModel`、`BattleViewModel`；
+- **混合架构重构（已完成第 1~4 轮，见 [docs/architecture-hybrid.md](docs/architecture-hybrid.md)）**：
+  - **Type Object 数据驱动**：静态物品/心法/装备/悬赏/加载贴士/四季词条统一收敛至 `data/catalog.json` + 只读 `ItemCatalog`，14 组战斗档案外置 `data/battles.json` + `BattleData`，3 处场景预设、13 处剧情点与空间/LOD 预算外置 `data/world_config.json` + `WorldConfig`；
+  - **纯规则与无状态视图模型**：拆出 `InventoryRules`、`BountyRules`、`QuestRules`、`QuestConditions`、`SaveCodec` 及无状态 `InventoryViewModel`、`HudViewModel`、`BattleViewModel`；
+  - **开放世界空间索引与组合构建**：引入二维均匀空间哈希网格 `SpatialHashGrid`（16m 格网 $O(1)$ 邻域/AoI 查询）与 `_chunk_lookup`（$O(1)$ 区块查表），将几何装配与人群滞回 LOD 抽离为 `WorldGeometryBuilder` 与 `CrowdLodScheduler`（`world_3d.gd` 由 963 行精简至 373 行）；
   - 生产脚本跨模块私有成员（`._`）访问已清零；修复了煎药/领赏/任务派发/机缘与战后结算重复触发 `changed`、商店关闭按钮遮挡、联机刷新重现单人任务栏、独立释放 HUD 时 `VillagePanel` 孤立节点泄漏等缺陷。
 - **局域网游客联机（`server_rust/`）**：基于 Rust `tungstenite`/`serde` 与 Godot `WebSocketPeer`，支持青溪村双人互见、20 Hz 位置同步、世界/小队聊天、建队/入队/离队与村心木人服务端权威合练。联机期间暂停单人交互且不改写单机存档。
 
@@ -62,7 +63,7 @@ cargo run --locked --release --features online --bin shanhe_online
 以下命令已在 Linux ARM64 + Godot 4.7.2 无头环境下实际执行通过（仅代表静态、无头逻辑、协议与结构检查，**不能替代实体 GPU/音频/真机验证**）：
 
 ```bash
-# 1. 静态门禁（102 文件，0 错误 0 警告，含 catalog.json 与 battles.json 校验）
+# 1. 静态门禁（107 文件，0 错误 0 警告，含 catalog/battles/world_config 全量校验）
 python3 check_godot_project.py .
 
 # 2. 无头资源导入（0 错误）
@@ -76,7 +77,7 @@ godot --headless --path . --script res://tests/check_3d_scene.gd
 godot --headless --path . --script res://tests/check_entry.gd
 godot --headless --path . --script res://tests/check_entry.gd -- sequential
 
-# 5. 主工程自动化回归（439 项全通过，0 失败，退出 0 RID/ObjectDB 泄漏）
+# 5. 主工程自动化回归（456 项全通过，0 失败，退出 0 RID/ObjectDB 泄漏）
 godot --headless --path . --script res://tests/run_tests_hd2d.gd
 
 # 6. 青溪河谷无头回归（10 项全通过）与 60 帧无头冒烟（0 ERROR）

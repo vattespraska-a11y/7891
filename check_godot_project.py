@@ -203,6 +203,67 @@ def check_battles(doc: object) -> list[str]:
     return [f"data/battles.json: {msg}" for msg in errors]
 
 
+def check_world_config(doc: object, root: Path) -> list[str]:
+    """Validate static world realms, 13 story NPC spawn descriptors, and spatial/LOD budgets."""
+    if not isinstance(doc, dict) or doc.get("schemaVersion") != 1:
+        return ["data/world_config.json: expected schemaVersion 1"]
+    errors: list[str] = []
+    grid = doc.get("spatial_grid")
+    if not isinstance(grid, dict) or not isinstance(grid.get("cell_size_m"), (int, float)) or grid["cell_size_m"] < 2:
+        errors.append("invalid spatial_grid.cell_size_m")
+    lod = doc.get("lod_budgets")
+    if (
+        not isinstance(lod, dict)
+        or type(lod.get("visitors")) is not int
+        or type(lod.get("residents")) is not int
+        or lod["visitors"] < 0
+        or lod["residents"] < 0
+        or not isinstance(lod.get("hysteresis_m"), (int, float))
+        or lod["hysteresis_m"] < 0
+        or not isinstance(lod.get("interval_s"), (int, float))
+        or lod["interval_s"] <= 0
+    ):
+        errors.append("invalid lod_budgets")
+    realms = doc.get("realms")
+    if not isinstance(realms, dict) or not {"village", "cangwu", "donghai"}.issubset(realms):
+        errors.append("missing required realms")
+    else:
+        for rkey in ("village", "cangwu", "donghai"):
+            row = realms.get(rkey)
+            if (
+                not isinstance(row, dict)
+                or not isinstance(row.get("label"), str)
+                or not row["label"]
+                or not isinstance(row.get("spawn"), list)
+                or len(row["spawn"]) < 2
+                or not isinstance(row.get("sun_rot_deg"), list)
+                or len(row["sun_rot_deg"]) < 3
+            ):
+                errors.append(f"invalid realm {rkey}")
+    npcs = doc.get("story_npcs")
+    if not isinstance(npcs, list) or len(npcs) != 13:
+        errors.append(f"expected 13 story_npcs, got {len(npcs) if isinstance(npcs, list) else 'non-list'}")
+    else:
+        seen_pts: set[str] = set()
+        for row in npcs:
+            if not isinstance(row, dict):
+                errors.append("invalid story_npc row")
+                continue
+            pt = row.get("interact_point")
+            home = row.get("home")
+            portrait = row.get("portrait")
+            if not isinstance(pt, str) or not pt or pt in seen_pts:
+                errors.append(f"missing or duplicate interact_point {pt}")
+            else:
+                seen_pts.add(pt)
+            if not isinstance(home, list) or len(home) < 2:
+                errors.append(f"{pt}: invalid home coordinates")
+            if isinstance(portrait, str) and portrait.startswith("res://"):
+                if not (root / portrait.removeprefix("res://")).exists():
+                    errors.append(f"{pt}: missing portrait {portrait}")
+    return [f"data/world_config.json: {msg}" for msg in errors]
+
+
 def check_project(root: Path) -> tuple[int, int, int]:
     errors: list[str] = []
     warnings: list[str] = []
@@ -298,6 +359,7 @@ def check_project(root: Path) -> tuple[int, int, int]:
         "hidden-dialogues.json",
         "npcs.json",
         "regions.json",
+        "world_config.json",
     ]
     loaded_json: dict[str, dict] = {}
     for jf in required_json:
@@ -314,6 +376,8 @@ def check_project(root: Path) -> tuple[int, int, int]:
         errors.extend(check_catalog(loaded_json["catalog.json"]))
     if "battles.json" in loaded_json:
         errors.extend(check_battles(loaded_json["battles.json"]))
+    if "world_config.json" in loaded_json:
+        errors.extend(check_world_config(loaded_json["world_config.json"], root))
 
     # 三章对话文件节点可达与跳转目标完整性
     for df in dialogue_files:
