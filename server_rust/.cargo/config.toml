@@ -1,0 +1,2 @@
+# Use Cargo's host toolchain. Cross-compilation can set the target-specific
+# linker via CARGO_TARGET_<TRIPLE>_LINKER on the build machine.

@@ -1,0 +1,59 @@
+# 本地/协作运行时产物，不入库
+__pycache__/
+*.pyc
+.agents
+.codex
+godot-gdscript.md
+.claude-session-id
+.shift/
+cc-run*.log
+codex-run*.log
+
+# UE 5.9 缓存与构建
+build/
+ue5_mmoarpg/Binaries/
+ue5_mmoarpg/Builds/
+ue5_mmoarpg/DerivedDataCache/
+ue5_mmoarpg/Intermediate/
+ue5_mmoarpg/Saved/
+ue5_mmoarpg/.vs/
+ue5_mmoarpg/*.sln
+ue5_mmoarpg/*.slnx
+
+# Rust MMO 服务器
+server_rust/target/
+server_rust/save_data/
+save_data/
+override.cfg
+generated/
+/tripo-out
+screenshots
+captures/
+incoming/
+backups/
+docs/ref-characters*
+docs/ref-characters-v3*
+
+# 本机配置与密钥
+# .mcp.json 里写过本机绝对路径（/home/<user>/tools/...），换机器就失效，
+# 也暴露本地用户名。用 .mcp.example.json 作模板，复制成 .mcp.json 后填自己的路径。
+.mcp.json
+.env
+*.keystore
+*.jks
+*.p12
+*.pem
+*.key
+
+# Local import state and release artifacts
+.godot/
+*.blend[0-9]*
+*.pck
+*.apk
+*.aab
+*.idsig
+*.exe
+*.bundle
+export_credentials.cfg
+.env.*
+!.env.example

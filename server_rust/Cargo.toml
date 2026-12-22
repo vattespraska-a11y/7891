@@ -1,0 +1,32 @@
+[package]
+name = "shanhe_mmo_server"
+version = "0.9.9"
+edition = "2021"
+description = "Authoritative 20Hz MMOARPG server for 山河剑行 Godot WebSocket and UE TCP clients"
+
+[lib]
+name = "shanhe_mmo_server"
+path = "src/lib.rs"
+
+[[bin]]
+name = "shanhe_mmo_server"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = "symbols"
+
+[features]
+online = ["dep:serde", "dep:serde_json", "dep:tungstenite"]
+
+[dependencies]
+serde = { version = "1", features = ["derive", "rc"], optional = true }
+serde_json = { version = "1", optional = true }
+tungstenite = { version = "0.26", optional = true }
+
+[[bin]]
+name = "shanhe_online"
+path = "src/online.rs"
+required-features = ["online"]

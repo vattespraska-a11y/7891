@@ -1,0 +1,187 @@
+{
+  "blender_version": "4.0.2",
+  "count": 8,
+  "assets": [
+    {
+      "name": "ShanheJian",
+      "vertices": 497,
+      "faces": 463,
+      "triangles": 954,
+      "materials": [
+        "Mat_SwordSteel",
+        "Mat_AntiqueBronze",
+        "Mat_CeladonJade",
+        "Mat_IndigoWrap"
+      ],
+      "dimensions_m": [
+        0.176,
+        0.048,
+        1.22
+      ],
+      "stem": "shanhe_jian",
+      "glb_bytes": 70104,
+      "fbx_bytes": 37964,
+      "blend_bytes": 534204,
+      "sprite_2d_bytes": 41381
+    },
+    {
+      "name": "WuxiaOctagonalPavilion",
+      "vertices": 1057,
+      "faces": 745,
+      "triangles": 1886,
+      "materials": [
+        "Mat_BlueStone",
+        "Mat_VermilionWood",
+        "Mat_GlazedTile",
+        "Mat_GildedBronze"
+      ],
+      "dimensions_m": [
+        8.04,
+        8.04,
+        7.89
+      ],
+      "stem": "wuxia_octagonal_pavilion",
+      "glb_bytes": 123456,
+      "fbx_bytes": 51484,
+      "blend_bytes": 582344,
+      "sprite_2d_bytes": 134393
+    },
+    {
+      "name": "WuxiaMountainGate",
+      "vertices": 422,
+      "faces": 328,
+      "triangles": 736,
+      "materials": [
+        "Mat_BlueStone",
+        "Mat_VermilionWood",
+        "Mat_GildedPlaque",
+        "Mat_DarkLacquer",
+        "Mat_GlazedTile"
+      ],
+      "dimensions_m": [
+        9.2,
+        2.59,
+        7.37
+      ],
+      "stem": "wuxia_mountain_gate",
+      "glb_bytes": 50116,
+      "fbx_bytes": 32572,
+      "blend_bytes": 542452,
+      "sprite_2d_bytes": 156849
+    },
+    {
+      "name": "WuxiaInn",
+      "vertices": 760,
+      "faces": 604,
+      "triangles": 1360,
+      "materials": [
+        "Mat_BlueStone",
+        "Mat_WhitePlaster",
+        "Mat_VermilionTrim",
+        "Mat_DarkWood",
+        "Mat_WarmWindow",
+        "Mat_GlazedTile",
+        "Mat_WarmLantern",
+        "Mat_WineBanner"
+      ],
+      "dimensions_m": [
+        9.46,
+        7.375,
+        8.4
+      ],
+      "stem": "wuxia_inn",
+      "glb_bytes": 95488,
+      "fbx_bytes": 46844,
+      "blend_bytes": 641880,
+      "sprite_2d_bytes": 168605
+    },
+    {
+      "name": "WuxiaStoneBridge",
+      "vertices": 588,
+      "faces": 426,
+      "triangles": 964,
+      "materials": [
+        "Mat_BridgeStone",
+        "Mat_CarvedStone"
+      ],
+      "dimensions_m": [
+        7.6,
+        2.6,
+        2.72
+      ],
+      "stem": "wuxia_stone_bridge",
+      "glb_bytes": 64400,
+      "fbx_bytes": 34524,
+      "blend_bytes": 492500,
+      "sprite_2d_bytes": 113747
+    },
+    {
+      "name": "WuxiaBambooClump",
+      "vertices": 1988,
+      "faces": 2030,
+      "triangles": 3416,
+      "materials": [
+        "Mat_BambooCulm",
+        "Mat_BambooNode",
+        "Mat_BambooLeafBright",
+        "Mat_BambooLeaf"
+      ],
+      "dimensions_m": [
+        3.677,
+        3.051,
+        5.046
+      ],
+      "stem": "wuxia_bamboo_clump",
+      "glb_bytes": 263856,
+      "fbx_bytes": 125196,
+      "blend_bytes": 701976,
+      "sprite_2d_bytes": 91975
+    },
+    {
+      "name": "WuxiaStoneStele",
+      "vertices": 188,
+      "faces": 146,
+      "triangles": 296,
+      "materials": [
+        "Mat_DarkBlueStone",
+        "Mat_LightStone",
+        "Mat_JadeRune"
+      ],
+      "dimensions_m": [
+        1.45,
+        0.97,
+        2.91
+      ],
+      "stem": "wuxia_stone_stele",
+      "glb_bytes": 23100,
+      "fbx_bytes": 22492,
+      "blend_bytes": 475540,
+      "sprite_2d_bytes": 58948
+    },
+    {
+      "name": "WuxiaSwordsman",
+      "vertices": 858,
+      "faces": 808,
+      "triangles": 1624,
+      "materials": [
+        "Mat_InkBoots",
+        "Mat_WhiteRobe",
+        "Mat_CyanCloak",
+        "Mat_Skin",
+        "Mat_GoldTrim",
+        "Mat_InkHair",
+        "Mat_BackSword"
+      ],
+      "dimensions_m": [
+        0.843,
+        0.69,
+        1.91
+      ],
+      "stem": "wuxia_swordsman",
+      "glb_bytes": 120304,
+      "fbx_bytes": 55452,
+      "blend_bytes": 638580,
+      "sprite_2d_bytes": 53162
+    }
+  ]
+}
